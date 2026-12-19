@@ -41,7 +41,7 @@ func (h *DeleteProductHandler) Handle(ctx context.Context, cmd *DeleteProduct) (
 		return nil, err
 	}
 	if !exists {
-		return nil, httpapi.NotFound("Product not found")
+		return nil, httpapi.NotFound("This product was not found.")
 	}
-	return nil, httpapi.Conflict(httpapi.CodeProductHasHistory, "Product has stock history", httpapi.Body{})
+	return nil, httpapi.Conflict(httpapi.CodeProductHasHistory, "This product cannot be deleted because it has stock or order history.", httpapi.Body{})
 }

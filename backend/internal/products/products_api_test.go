@@ -89,6 +89,9 @@ func TestCreateProduct(t *testing.T) {
 	invalid := perform(t, http.MethodPost, "/api/products", `{"name":""}`)
 	assertError(t, invalid, consts.StatusBadRequest, httpapi.CodeValidationError)
 
+	zeroPrice := perform(t, http.MethodPost, "/api/products", `{"name":"Free Tea","price":0}`)
+	assertError(t, zeroPrice, consts.StatusBadRequest, httpapi.CodeValidationError)
+
 	stock := perform(t, http.MethodPost, "/api/products", `{"name":"Stocked","price":1,"stock":4}`)
 	assertError(t, stock, consts.StatusBadRequest, httpapi.CodeValidationError)
 }
@@ -103,6 +106,9 @@ func TestListProducts(t *testing.T) {
 	all := listProducts(t, "/api/products")
 	if all.Total != 3 || all.Page != 1 || all.Limit != 20 || len(all.Data) != 3 {
 		t.Fatalf("list = %+v", all)
+	}
+	if all.Data[0].SKU != "SKU-CCC" || all.Data[1].SKU != "SKU-BBB" || all.Data[2].SKU != "SKU-AAA" {
+		t.Fatalf("list order = [%s %s %s], want latest created first", all.Data[0].SKU, all.Data[1].SKU, all.Data[2].SKU)
 	}
 
 	search := listProducts(t, "/api/products?search=kopi")

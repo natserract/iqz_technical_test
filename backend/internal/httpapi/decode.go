@@ -50,7 +50,7 @@ func classifyDecodeError(err error) *Error {
 		return Validation([]Detail{{
 			Field:   field,
 			Code:    DetailNotAllowed,
-			Message: "field is not allowed",
+			Message: "This field cannot be set here.",
 		}})
 	}
 

@@ -68,7 +68,7 @@ WHERE
         NOT sqlc.arg(low_stock)::boolean
         OR p.stock <= 10
     )
-ORDER BY p.id ASC
+ORDER BY p.created_at DESC, p.id DESC
 LIMIT sqlc.arg(page_limit)::int
 OFFSET sqlc.arg(page_offset)::int;
 

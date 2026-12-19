@@ -35,9 +35,9 @@ func MapWriteError(err error) *httpapi.Error {
 	}
 	switch pgErr.Code {
 	case uniqueViolation:
-		return httpapi.Conflict(httpapi.CodeSKUAlreadyExists, "SKU already exists", httpapi.Body{})
+		return httpapi.Conflict(httpapi.CodeSKUAlreadyExists, "A product with this SKU already exists.", httpapi.Body{})
 	case foreignKeyViolation:
-		return httpapi.Conflict(httpapi.CodeProductHasHistory, "Product has stock history", httpapi.Body{})
+		return httpapi.Conflict(httpapi.CodeProductHasHistory, "This product cannot be deleted because it has stock or order history.", httpapi.Body{})
 	default:
 		return nil
 	}

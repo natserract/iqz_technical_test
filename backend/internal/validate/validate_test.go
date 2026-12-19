@@ -48,8 +48,11 @@ func TestParseCreateProduct(t *testing.T) {
 	}{
 		{name: "stock present", body: `{"name":"Kopi","price":1,"stock":3}`, wantCode: httpapi.CodeValidationError, wantField: "stock", wantDetail: httpapi.DetailNotAllowed},
 		{name: "sku present", body: `{"sku":"SKU-001","name":"Kopi","price":1}`, wantCode: httpapi.CodeValidationError, wantField: "sku", wantDetail: httpapi.DetailNotAllowed},
+		{name: "missing name", body: `{"price":1}`, wantCode: httpapi.CodeValidationError, wantField: "name", wantDetail: httpapi.DetailRequired},
+		{name: "missing price", body: `{"name":"Kopi"}`, wantCode: httpapi.CodeValidationError, wantField: "price", wantDetail: httpapi.DetailRequired},
 		{name: "empty name", body: `{"name":"  ","price":1}`, wantCode: httpapi.CodeValidationError, wantField: "name", wantDetail: httpapi.DetailTooShort},
-		{name: "negative price", body: `{"name":"Kopi","price":-1}`, wantCode: httpapi.CodeValidationError, wantField: "price", wantDetail: httpapi.DetailMustBeNonNegative},
+		{name: "zero price", body: `{"name":"Kopi","price":0}`, wantCode: httpapi.CodeValidationError, wantField: "price", wantDetail: httpapi.DetailMustBePositive},
+		{name: "negative price", body: `{"name":"Kopi","price":-1}`, wantCode: httpapi.CodeValidationError, wantField: "price", wantDetail: httpapi.DetailMustBePositive},
 		{name: "long description", body: fmt.Sprintf(`{"name":"Kopi","price":1,"description":"%s"}`, strings.Repeat("a", 2001)), wantCode: httpapi.CodeValidationError, wantField: "description", wantDetail: httpapi.DetailTooLong},
 		{name: "float price", body: `{"name":"Kopi","price":1.5}`, wantCode: httpapi.CodeInvalidJSON},
 	}
@@ -73,11 +76,17 @@ func TestParseUpdateProduct(t *testing.T) {
 		assertAPIError(t, err, httpapi.CodeValidationError, "is_active", httpapi.DetailRequired)
 	})
 
+	t.Run("zero price", func(t *testing.T) {
+		t.Parallel()
+		_, err := updateproduct.Parse(v, "prd_01ma6tke4df6pvwbqetjxmfwme", []byte(`{"name":"Kopi","price":0,"description":null,"is_active":true}`))
+		assertAPIError(t, err, httpapi.CodeValidationError, "price", httpapi.DetailMustBePositive)
+	})
+
 	t.Run("sku banned", func(t *testing.T) {
 		t.Parallel()
 		_, err := updateproduct.Parse(v, "prd_01ma6tke4df6pvwbqetjxmfwme", []byte(`{"name":"Kopi","price":1,"is_active":true,"sku":"SKU-002"}`))
 		assertAPIError(t, err, httpapi.CodeValidationError, "sku", httpapi.DetailNotAllowed)
-		if err != nil && !strings.Contains(err.Payload.Error.Details[0].Message, "PATCH /api/products/{id}/sku") {
+		if err != nil && err.Payload.Error.Details[0].Message != "SKU cannot be changed from this form." {
 			t.Fatalf("message = %q", err.Payload.Error.Details[0].Message)
 		}
 	})
@@ -86,7 +95,7 @@ func TestParseUpdateProduct(t *testing.T) {
 		t.Parallel()
 		_, err := updateproduct.Parse(v, "prd_01ma6tke4df6pvwbqetjxmfwme", []byte(`{"name":"Kopi","price":1,"is_active":true,"stock":4}`))
 		assertAPIError(t, err, httpapi.CodeValidationError, "stock", httpapi.DetailNotAllowed)
-		if err != nil && !strings.Contains(err.Payload.Error.Details[0].Message, "POST /api/products/{id}/stock") {
+		if err != nil && err.Payload.Error.Details[0].Message != "Stock cannot be changed from this form." {
 			t.Fatalf("message = %q", err.Payload.Error.Details[0].Message)
 		}
 	})

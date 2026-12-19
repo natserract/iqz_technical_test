@@ -18,15 +18,14 @@ export const ProductTableView = view<ProductEntity>()({
 export function ProductTable({
   products,
   empty,
-  onChanged,
-  onError,
+  onEdit,
+  onDelete,
 }: {
   products: ReadonlyArray<ViewRef<"Product">>
   empty: string
-  onChanged: () => Promise<void>
-  onError: (message: string | null) => void
+  onEdit: (product: ViewRef<"Product">) => void
+  onDelete: (product: ViewRef<"Product">) => void
 }) {
-  const list = products
   if (products.length === 0) {
     return (
       <div className="flex min-h-48 items-center justify-center border-t border-border px-4 text-sm text-muted-foreground">
@@ -39,13 +38,13 @@ export function ProductTable({
     <Table>
       <TableHeader>
         <TableRow className="border-border hover:bg-transparent">
-          <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">ID</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">SKU</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Name</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Stock</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Level</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Active</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Price</TableHead>
+          <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Created</TableHead>
           <TableHead className="h-9 px-4 text-xs font-medium text-muted-foreground">Actions</TableHead>
         </TableRow>
       </TableHeader>
@@ -54,9 +53,8 @@ export function ProductTable({
           <ProductRow
             key={String(product.id)}
             product={product}
-            list={list}
-            onChanged={onChanged}
-            onError={onError}
+            onEdit={onEdit}
+            onDelete={onDelete}
           />
         ))}
       </TableBody>

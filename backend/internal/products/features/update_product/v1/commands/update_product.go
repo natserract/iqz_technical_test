@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	msgSKUOnUpdate   = "sku cannot be updated here; use PATCH /api/products/{id}/sku"
-	msgStockOnUpdate = "stock cannot be updated here; use POST /api/products/{id}/stock"
+	msgSKUOnUpdate   = "SKU cannot be changed from this form."
+	msgStockOnUpdate = "Stock cannot be changed from this form."
 )
 
 // UpdateProduct is the canonical update-product command.

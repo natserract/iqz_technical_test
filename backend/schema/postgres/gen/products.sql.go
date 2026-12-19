@@ -207,7 +207,7 @@ WHERE
         NOT $3::boolean
         OR p.stock <= 10
     )
-ORDER BY p.id ASC
+ORDER BY p.created_at DESC, p.id DESC
 LIMIT $5::int
 OFFSET $4::int
 `

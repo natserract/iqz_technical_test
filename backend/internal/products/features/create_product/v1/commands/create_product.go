@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	msgStockOnCreate = "stock cannot be set here; use POST /api/products/{id}/stock"
-	msgSKUOnCreate   = "sku is generated and cannot be set here"
+	msgStockOnCreate = "Stock cannot be set when creating a product."
+	msgSKUOnCreate   = "SKU is generated automatically and cannot be set."
 )
 
 // CreateProduct is the canonical create-product command.

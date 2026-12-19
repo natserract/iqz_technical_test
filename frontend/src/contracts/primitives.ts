@@ -7,6 +7,10 @@ export const idSchema = z.string().regex(typeIdPattern)
 export const skuSchema = z.string().regex(skuPattern)
 export const timestampSchema = z.iso.datetime()
 export const moneySchema = z.int().nonnegative().max(1_000_000_000_000)
+export const productPriceSchema = z
+  .int({ error: "Price must be a whole number" })
+  .positive({ error: "Price must be greater than 0" })
+  .max(1_000_000_000_000, { error: "Price is out of range" })
 export const qtySchema = z.int().positive().max(1_000_000)
 export const stockQtySchema = z.int().nonnegative()
 
@@ -14,3 +18,4 @@ export type EntityId = z.infer<typeof idSchema>
 export type Sku = z.infer<typeof skuSchema>
 export type Timestamp = z.infer<typeof timestampSchema>
 export type Money = z.infer<typeof moneySchema>
+export type ProductPrice = z.infer<typeof productPriceSchema>

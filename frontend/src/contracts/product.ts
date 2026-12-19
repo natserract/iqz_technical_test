@@ -2,6 +2,7 @@ import { z } from "zod"
 import {
   idSchema,
   moneySchema,
+  productPriceSchema,
   skuSchema,
   stockQtySchema,
   timestampSchema,
@@ -26,17 +27,32 @@ export const createProductResponseSchema = productResponseSchema
 export const updateProductResponseSchema = productResponseSchema
 
 export const createProductRequestSchema = z.object({
-  name: z.string().min(1).max(200),
-  price: moneySchema,
-  description: z.string().max(2000).nullable().optional(),
+  name: z
+    .string({ error: "Name is required" })
+    .trim()
+    .min(1, { error: "Name is required" })
+    .max(200, { error: "Name must be 200 characters or fewer" }),
+  price: productPriceSchema,
+  description: z
+    .string()
+    .max(2000, { error: "Description must be 2000 characters or fewer" })
+    .nullable()
+    .optional(),
   is_active: z.boolean().optional(),
 })
 
 export const updateProductRequestSchema = z.object({
-  name: z.string().min(1).max(200),
-  price: moneySchema,
-  description: z.string().max(2000).nullable(),
-  is_active: z.boolean(),
+  name: z
+    .string({ error: "Name is required" })
+    .trim()
+    .min(1, { error: "Name is required" })
+    .max(200, { error: "Name must be 200 characters or fewer" }),
+  price: productPriceSchema,
+  description: z
+    .string()
+    .max(2000, { error: "Description must be 2000 characters or fewer" })
+    .nullable(),
+  is_active: z.boolean({ error: "Active status is required" }),
 })
 
 export const updateSkuRequestSchema = z.object({

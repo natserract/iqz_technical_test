@@ -64,7 +64,7 @@ func (h *CreateProductHandler) Handle(ctx context.Context, cmd *CreateProduct) (
 	if apiErr := pgerr.MapWriteError(lastErr); apiErr != nil {
 		return nil, apiErr
 	}
-	return nil, httpapi.Conflict(httpapi.CodeSKUAlreadyExists, "SKU already exists", httpapi.Body{})
+	return nil, httpapi.Conflict(httpapi.CodeSKUAlreadyExists, "A product with this SKU already exists.", httpapi.Body{})
 }
 
 func textArg(value *string) pgtype.Text {

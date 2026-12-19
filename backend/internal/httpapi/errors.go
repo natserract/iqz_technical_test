@@ -34,10 +34,10 @@ const (
 )
 
 const (
-	msgInvalidJSON      = "Request body is not valid JSON"
-	msgValidationFailed = "Request validation failed"
-	msgNotFound         = "Resource not found"
-	msgInternal         = "Internal server error"
+	msgInvalidJSON      = "The request could not be read. Check the submitted data and try again."
+	msgValidationFailed = "Some fields are invalid. Check the form and try again."
+	msgNotFound         = "This item was not found."
+	msgInternal         = "Something went wrong. Try again."
 )
 
 // Detail is one field-level failure in the error envelope.

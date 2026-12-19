@@ -1,11 +1,9 @@
-import { useState } from "react"
-import { useFateClient, useView, view, type ViewRef } from "react-fate"
+import { useView, view, type ViewRef } from "react-fate"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { ExcerptId, StatusBadge } from "@/design-system"
 import type { ProductEntity } from "@/fate/types"
-import { formatMoney } from "@/lib/format"
-import { ProductEditForm, ProductEditView } from "@/pages/products/product-edit-form"
+import { formatDateTime, formatMoney } from "@/lib/format"
 
 export const ProductRowView = view<ProductEntity>()({
   id: true,
@@ -14,6 +12,7 @@ export const ProductRowView = view<ProductEntity>()({
   stock: true,
   is_active: true,
   price: true,
+  created_at: true,
 })
 
 function stockLabel(stock: number) {
@@ -30,22 +29,17 @@ function stockTone(stock: number) {
 
 export function ProductRow({
   product,
-  list,
-  onChanged,
-  onError,
+  onEdit,
+  onDelete,
 }: {
   product: ViewRef<"Product">
-  list: ReadonlyArray<ViewRef<"Product">>
-  onChanged: () => Promise<void>
-  onError: (message: string | null) => void
+  onEdit: (product: ViewRef<"Product">) => void
+  onDelete: (product: ViewRef<"Product">) => void
 }) {
   const row = useView(ProductRowView, product)
 
   return (
     <TableRow className="border-border">
-      <TableCell className="px-4 py-2.5 text-sm">
-        <ExcerptId value={row.id} />
-      </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
         <ExcerptId value={row.sku} />
       </TableCell>
@@ -69,12 +63,10 @@ export function ProductRow({
         <span className="font-mono text-xs">{formatMoney(row.price)}</span>
       </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
-        <ProductRowActions
-          product={product}
-          list={list}
-          onChanged={onChanged}
-          onError={onError}
-        />
+        <span className="font-mono text-xs text-muted-foreground">{formatDateTime(row.created_at)}</span>
+      </TableCell>
+      <TableCell className="px-4 py-2.5 text-sm">
+        <ProductRowActions product={product} onEdit={onEdit} onDelete={onDelete} />
       </TableCell>
     </TableRow>
   )
@@ -82,73 +74,21 @@ export function ProductRow({
 
 export function ProductRowActions({
   product,
-  list,
-  onChanged,
-  onError,
+  onEdit,
+  onDelete,
 }: {
   product: ViewRef<"Product">
-  list: ReadonlyArray<ViewRef<"Product">>
-  onChanged: () => Promise<void>
-  onError: (message: string | null) => void
+  onEdit: (product: ViewRef<"Product">) => void
+  onDelete: (product: ViewRef<"Product">) => void
 }) {
-  const fate = useFateClient()
-  const row = useView(ProductEditView, product)
-  const [editing, setEditing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
-
   return (
-    <div className="flex min-w-56 flex-col items-start gap-2">
-      <div className="flex gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => setEditing((open) => !open)}>
-          {editing ? "Close" : "Edit"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="destructive"
-          disabled={pending}
-          onClick={() => {
-            setPending(true)
-            setError(null)
-            onError(null)
-            void fate.mutations.product
-              .delete({
-                input: { id: row.id },
-                delete: true,
-                invalidate: [list],
-              })
-              .then(async ({ error: mutationError }) => {
-                if (mutationError) {
-                  setError(mutationError.message)
-                  onError(mutationError.message)
-                  return
-                }
-                await onChanged()
-              })
-              .catch((caught: unknown) => {
-                const message = caught instanceof Error ? caught.message : "Delete failed"
-                setError(message)
-                onError(message)
-              })
-              .finally(() => setPending(false))
-          }}
-        >
-          Delete
-        </Button>
-      </div>
-      {error ? <p className="max-w-56 text-xs text-destructive">{error}</p> : null}
-      {editing ? (
-        <ProductEditForm
-          product={product}
-          list={list}
-          onCancel={() => setEditing(false)}
-          onSaved={async () => {
-            setEditing(false)
-            await onChanged()
-          }}
-        />
-      ) : null}
+    <div className="flex gap-2">
+      <Button type="button" size="sm" variant="outline" onClick={() => onEdit(product)}>
+        Edit
+      </Button>
+      <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(product)}>
+        Delete
+      </Button>
     </div>
   )
 }

@@ -28,6 +28,7 @@ import {
 } from "@/data/mock"
 import { matchesQuery } from "@/lib/format"
 import { API_BASE_URL } from "@/lib/api"
+import { readableApiError } from "@/lib/errors"
 import { activityEventSchema } from "@/views/activity"
 import { dashboardSchema } from "@/views/dashboard"
 
@@ -100,9 +101,9 @@ async function readApiError(response: Response): Promise<never> {
   const payload: unknown = await response.json().catch(() => null)
   const parsed = apiErrorSchema.safeParse(payload)
   if (parsed.success) {
-    throw new Error(`${parsed.data.error.code}: ${parsed.data.error.message}`)
+    throw new Error(readableApiError(parsed.data.error))
   }
-  throw new Error(`Request failed (${response.status})`)
+  throw new Error("Something went wrong. Try again.")
 }
 
 async function requestJson(path: string, init?: RequestInit) {
@@ -253,7 +254,7 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
 
     const parsed = (input ?? {}) as ProductDeleteInput
     if (typeof parsed.id !== "string") {
-      throw new Error("VALIDATION_ERROR: id must be a product TypeID")
+      throw new Error("This product ID is invalid.")
     }
     await requestJson(`/api/products/${parsed.id}`, { method: "DELETE" })
     return asProductEntity({

@@ -1,6 +1,6 @@
 import { PackageIcon } from "lucide-react"
 import { useState } from "react"
-import { useRefetch, useRequest } from "react-fate"
+import { useRefetch, useRequest, type ViewRef } from "react-fate"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -19,6 +19,8 @@ import {
 import { CountLine, PageHeader, SearchField } from "@/design-system"
 import type { ProductListStatus } from "@/contracts"
 import { ProductCreateForm } from "@/pages/products/product-create-form"
+import { ProductDeleteConfirm } from "@/pages/products/product-delete-confirm"
+import { ProductEditForm } from "@/pages/products/product-edit-form"
 import { ProductTable, ProductTableView } from "@/pages/products/product-table"
 
 const PAGE_SIZE = 20
@@ -28,8 +30,9 @@ export function ProductsPage() {
   const [status, setStatus] = useState<ProductListStatus>("all")
   const [lowStock, setLowStock] = useState(false)
   const [page, setPage] = useState(1)
-  const [actionError, setActionError] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<ViewRef<"Product"> | null>(null)
+  const [deletingProduct, setDeletingProduct] = useState<ViewRef<"Product"> | null>(null)
 
   const request = {
     products: {
@@ -47,7 +50,6 @@ export function ProductsPage() {
   const refetch = useRefetch(request)
 
   async function refreshList() {
-    setActionError(null)
     await refetch()
   }
 
@@ -77,6 +79,58 @@ export function ProductsPage() {
               onCreated={async () => {
                 await refreshList()
                 setCreateOpen(false)
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={editingProduct != null}
+        onOpenChange={(open) => {
+          if (!open) setEditingProduct(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit product</DialogTitle>
+            <DialogDescription>
+              Update name, price, description, and active status. SKU and stock stay read-only.
+            </DialogDescription>
+          </DialogHeader>
+          {editingProduct ? (
+            <ProductEditForm
+              product={editingProduct}
+              list={products}
+              onCancel={() => setEditingProduct(null)}
+              onSaved={async () => {
+                await refreshList()
+                setEditingProduct(null)
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={deletingProduct != null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingProduct(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete product</DialogTitle>
+            <DialogDescription>
+              Confirm before removing this product from the catalog.
+            </DialogDescription>
+          </DialogHeader>
+          {deletingProduct ? (
+            <ProductDeleteConfirm
+              product={deletingProduct}
+              list={products}
+              onCancel={() => setDeletingProduct(null)}
+              onDeleted={async () => {
+                await refreshList()
+                setDeletingProduct(null)
               }}
             />
           ) : null}
@@ -123,14 +177,11 @@ export function ProductsPage() {
           </Button>
         </div>
       </div>
-      {actionError ? (
-        <p className="px-4 pb-2 text-sm text-destructive">{actionError}</p>
-      ) : null}
       <ProductTable
         products={products}
         empty={search || status !== "all" || lowStock ? "No products match this search." : "No products yet."}
-        onChanged={refreshList}
-        onError={setActionError}
+        onEdit={setEditingProduct}
+        onDelete={setDeletingProduct}
       />
       <div className="flex items-center justify-end gap-2 px-4 py-3">
         <Button

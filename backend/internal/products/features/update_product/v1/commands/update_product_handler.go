@@ -34,7 +34,7 @@ func (h *UpdateProductHandler) Handle(ctx context.Context, cmd *UpdateProduct) (
 	})
 	if err != nil {
 		if pgerr.IsNoRows(err) {
-			return nil, httpapi.NotFound("Product not found")
+			return nil, httpapi.NotFound("This product was not found.")
 		}
 		return nil, err
 	}
