@@ -1,0 +1,62 @@
+package commands
+
+import (
+	"github.com/go-playground/validator/v10"
+	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/products/features/create_product/v1/dtos"
+	"iqz-technical-test/internal/validate"
+)
+
+const msgStockOnCreate = "stock cannot be set here; use POST /api/products/{id}/stock"
+
+// CreateProduct is the canonical create-product command.
+type CreateProduct struct {
+	SKU         string
+	Name        string
+	Price       int64
+	Description *string
+	IsActive    bool
+}
+
+// NewCreateProduct maps a validated request DTO onto a command.
+func NewCreateProduct(dto *dtos.CreateProductRequestDTO) *CreateProduct {
+	active := true
+	if dto.IsActive != nil {
+		active = *dto.IsActive
+	}
+	return &CreateProduct{
+		SKU:         *dto.SKU,
+		Name:        *dto.Name,
+		Price:       *dto.Price,
+		Description: dto.Description,
+		IsActive:    active,
+	}
+}
+
+// Parse decodes, normalizes, validates, and maps a create-product body.
+func Parse(v *validator.Validate, body []byte) (*CreateProduct, *httpapi.Error) {
+	req := &dtos.CreateProductRequestDTO{}
+	if err := httpapi.DecodeJSON(body, req); err != nil {
+		return nil, rewriteStockBanned(err)
+	}
+	req.Normalize()
+	if err := validate.Check(v, req); err != nil {
+		return nil, err
+	}
+	return NewCreateProduct(req), nil
+}
+
+func rewriteStockBanned(err *httpapi.Error) *httpapi.Error {
+	if err == nil || err.Payload.Error.Code != httpapi.CodeValidationError {
+		return err
+	}
+	details := err.Payload.Error.Details
+	out := make([]httpapi.Detail, len(details))
+	for i, detail := range details {
+		out[i] = detail
+		if detail.Code == httpapi.DetailNotAllowed && detail.Field == "stock" {
+			out[i].Message = msgStockOnCreate
+		}
+	}
+	return httpapi.Validation(out)
+}

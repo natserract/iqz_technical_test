@@ -11,11 +11,13 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/utils"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/getsentry/sentry-go"
-	"github.com/go-playground/validator"
 	"github.com/hertz-contrib/cors"
 	"github.com/hertz-contrib/hertzsentry"
 	"go.uber.org/fx"
 	appconfig "iqz-technical-test/config"
+	"iqz-technical-test/internal/orders"
+	"iqz-technical-test/internal/products"
+	"iqz-technical-test/internal/validate"
 	"iqz-technical-test/pkg/config"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/pkg/environment"
@@ -66,7 +68,7 @@ func (a *App) RegisterSharedModules() fx.Option {
 		appconfig.Module,
 		hertz.Module,
 		postgres.Module,
-		fx.Provide(validator.New),
+		fx.Provide(validate.New),
 		// Register sqlc querier
 		fx.Provide(func() gen.Querier {
 			return gen.New()
@@ -75,7 +77,10 @@ func (a *App) RegisterSharedModules() fx.Option {
 }
 
 func (a *App) RegisterFeatureModules() fx.Option {
-	return fx.Options()
+	return fx.Options(
+		products.Module,
+		orders.Module,
+	)
 }
 
 func (a *App) RegisterRootEndpoints() fx.Option {

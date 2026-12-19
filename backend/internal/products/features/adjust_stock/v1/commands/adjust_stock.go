@@ -1,0 +1,39 @@
+package commands
+
+import (
+	"github.com/go-playground/validator/v10"
+	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/products/features/adjust_stock/v1/dtos"
+	"iqz-technical-test/internal/validate"
+)
+
+// AdjustStock is the canonical stock-adjust command.
+type AdjustStock struct {
+	ProductID int64
+	Type      string
+	Qty       int
+	Note      *string
+}
+
+// NewAdjustStock maps a validated request DTO onto a command.
+func NewAdjustStock(productID int64, dto *dtos.AdjustStockRequestDTO) *AdjustStock {
+	return &AdjustStock{
+		ProductID: productID,
+		Type:      *dto.Type,
+		Qty:       *dto.Qty,
+		Note:      dto.Note,
+	}
+}
+
+// Parse decodes, normalizes, validates, and maps a stock body.
+func Parse(v *validator.Validate, productID int64, body []byte) (*AdjustStock, *httpapi.Error) {
+	req := &dtos.AdjustStockRequestDTO{}
+	if err := httpapi.DecodeJSON(body, req); err != nil {
+		return nil, err
+	}
+	req.Normalize()
+	if err := validate.Check(v, req); err != nil {
+		return nil, err
+	}
+	return NewAdjustStock(productID, req), nil
+}
