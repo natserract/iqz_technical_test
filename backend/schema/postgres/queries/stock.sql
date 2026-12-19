@@ -19,7 +19,7 @@ VALUES (
     sqlc.arg(type),
     sqlc.arg(qty),
     sqlc.narg(note),
-    NULL
+    sqlc.narg(order_id)
 )
 RETURNING
     id,

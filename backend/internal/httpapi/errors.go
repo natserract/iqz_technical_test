@@ -31,6 +31,8 @@ const (
 	DetailNotAllowed          = "NOT_ALLOWED"
 	DetailEmpty               = "EMPTY"
 	DetailInvalidJSON         = "INVALID_JSON"
+	DetailUnknownSKU          = "UNKNOWN_SKU"
+	DetailProductInactive     = "PRODUCT_INACTIVE"
 )
 
 const (

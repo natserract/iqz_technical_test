@@ -28,6 +28,10 @@ export const orderSchema = z.object({
   items: z.array(orderItemSchema).min(1).max(100),
 })
 
+export const listOrdersResponseSchema = z.object({
+  data: z.array(orderSchema),
+})
+
 export const createOrderItemRequestSchema = z.object({
   sku: skuSchema,
   qty: qtySchema,
@@ -58,3 +62,4 @@ export type OrderItem = z.infer<typeof orderItemSchema>
 export type Order = z.infer<typeof orderSchema>
 export type CreateOrderItemRequest = z.infer<typeof createOrderItemRequestSchema>
 export type CreateOrderRequest = z.infer<typeof createOrderRequestSchema>
+export type ListOrdersResponse = z.infer<typeof listOrdersResponseSchema>

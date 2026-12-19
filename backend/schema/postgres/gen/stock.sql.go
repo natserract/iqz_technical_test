@@ -68,7 +68,7 @@ VALUES (
     $3,
     $4,
     $5,
-    NULL
+    $6
 )
 RETURNING
     id,
@@ -86,6 +86,7 @@ type InsertStockMovementParams struct {
 	Type      string      `json:"type"`
 	Qty       int32       `json:"qty"`
 	Note      pgtype.Text `json:"note"`
+	OrderID   pgtype.Text `json:"order_id"`
 }
 
 func (q *Queries) InsertStockMovement(ctx context.Context, db DBTX, arg InsertStockMovementParams) (*StockMovements, error) {
@@ -95,6 +96,7 @@ func (q *Queries) InsertStockMovement(ctx context.Context, db DBTX, arg InsertSt
 		arg.Type,
 		arg.Qty,
 		arg.Note,
+		arg.OrderID,
 	)
 	var i StockMovements
 	err := row.Scan(

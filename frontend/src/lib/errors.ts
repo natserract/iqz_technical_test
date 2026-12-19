@@ -5,6 +5,22 @@ import {
   type ErrorDetail,
 } from "@/contracts"
 
+export class ApiRequestError extends Error {
+  readonly status: number
+  readonly body: ApiErrorBody
+
+  constructor(status: number, body: ApiErrorBody) {
+    super(readableApiError(body))
+    this.name = "ApiRequestError"
+    this.status = status
+    this.body = body
+  }
+}
+
+export function isApiRequestError(caught: unknown): caught is ApiRequestError {
+  return caught instanceof ApiRequestError
+}
+
 const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_JSON: "The request could not be read. Check the submitted data and try again.",
   VALIDATION_ERROR: "Some fields are invalid. Check the form and try again.",
@@ -64,6 +80,9 @@ export function readableErrorMessage(message: string | undefined, fallback: stri
 }
 
 export function readableCaughtError(caught: unknown, fallback: string): string {
+  if (caught instanceof ApiRequestError) {
+    return caught.message
+  }
   if (caught instanceof Error) {
     return readableErrorMessage(caught.message, fallback)
   }

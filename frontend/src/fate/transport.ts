@@ -4,7 +4,6 @@ import {
   apiErrorSchema,
   createProductRequestSchema,
   createProductResponseSchema,
-  dataListSchema,
   listMovementsResponseSchema,
   listProductsQuerySchema,
   listProductsResponseSchema,
@@ -19,16 +18,18 @@ import {
   type CreateProductRequest,
   type ListProductsQuery,
   type MovementListArgs,
+  type Order,
   type Product,
   type ProductAdjustStockInput,
   type ProductDeleteInput,
   type ProductUpdateInput,
   type StockMovement,
 } from "@/contracts"
-import { mockActivity, mockDashboard, mockOrderList } from "@/data/mock"
+import { mockActivity, mockDashboard } from "@/data/mock"
 import { matchesQuery } from "@/lib/format"
 import { API_BASE_URL } from "@/lib/api"
-import { readableApiError } from "@/lib/errors"
+import { ApiRequestError } from "@/lib/errors"
+import { fetchOrder, fetchOrders } from "@/lib/orders-api"
 import { activityEventSchema } from "@/views/activity"
 import { dashboardSchema } from "@/views/dashboard"
 
@@ -40,10 +41,6 @@ const productMutations = {
 } as const
 
 type ProductMutationName = keyof typeof productMutations
-
-function orderList(data: typeof mockOrderList.data) {
-  return dataListSchema(orderSchema).parse({ data })
-}
 
 function toConnection<T extends { id: string | number }>(
   items: T[],
@@ -103,9 +100,16 @@ async function readApiError(response: Response): Promise<never> {
   const payload: unknown = await response.json().catch(() => null)
   const parsed = apiErrorSchema.safeParse(payload)
   if (parsed.success) {
-    throw new Error(readableApiError(parsed.data.error))
+    throw new ApiRequestError(response.status, parsed.data.error)
   }
-  throw new Error("Something went wrong. Try again.")
+  throw new ApiRequestError(response.status, {
+    code: "INTERNAL",
+    message: "Something went wrong. Try again.",
+  })
+}
+
+function asOrderEntity(order: Order) {
+  return { ...order, __typename: "Order" as const }
 }
 
 async function requestJson(path: string, init?: RequestInit) {
@@ -167,10 +171,8 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
     }
 
     if (type === "Order") {
-      const parsed = orderList(mockOrderList.data)
-      return parsed.data
-        .filter((item) => wanted.has(String(item.id)))
-        .map((item) => ({ ...item, __typename: "Order" }))
+      const orders = await Promise.all([...wanted].map((id) => fetchOrder(id)))
+      return orders.map((item) => asOrderEntity(orderSchema.parse(item)))
     }
 
     if (type === "ActivityEvent") {
@@ -212,12 +214,13 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
     const query = queryFromArgs(args)
 
     if (proc === "orders") {
-      const parsed = orderList(
-        mockOrderList.data.filter((item) =>
-          matchesQuery(query, [item.id, item.customer, item.status]),
-        ),
+      const orders = await fetchOrders()
+      return toConnection(
+        orders
+          .filter((item) => matchesQuery(query, [item.id, item.customer, item.status]))
+          .map((item) => asOrderEntity(item)),
+        "Order",
       )
-      return toConnection(parsed.data, "Order")
     }
 
     if (proc === "activity") {
