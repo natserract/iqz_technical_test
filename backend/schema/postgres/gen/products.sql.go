@@ -109,6 +109,34 @@ func (q *Queries) GetProduct(ctx context.Context, db DBTX, id string) (*GetProdu
 	return &i, err
 }
 
+const getProductSummary = `-- name: GetProductSummary :one
+SELECT
+    COUNT(*)::bigint AS total_products,
+    COUNT(*) FILTER (WHERE is_active)::bigint AS active_products,
+    COALESCE(SUM(price * stock), 0)::bigint AS total_stock_value,
+    COUNT(*) FILTER (WHERE stock <= 10)::bigint AS low_stock_count
+FROM products
+`
+
+type GetProductSummaryRow struct {
+	TotalProducts   int64 `json:"total_products"`
+	ActiveProducts  int64 `json:"active_products"`
+	TotalStockValue int64 `json:"total_stock_value"`
+	LowStockCount   int64 `json:"low_stock_count"`
+}
+
+func (q *Queries) GetProductSummary(ctx context.Context, db DBTX) (*GetProductSummaryRow, error) {
+	row := db.QueryRow(ctx, getProductSummary)
+	var i GetProductSummaryRow
+	err := row.Scan(
+		&i.TotalProducts,
+		&i.ActiveProducts,
+		&i.TotalStockValue,
+		&i.LowStockCount,
+	)
+	return &i, err
+}
+
 const insertProduct = `-- name: InsertProduct :one
 INSERT INTO products (id, sku, name, description, price, stock, is_active)
 VALUES (

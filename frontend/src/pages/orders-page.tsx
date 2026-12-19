@@ -14,6 +14,7 @@ import type { Order } from "@/contracts"
 import { OrderView } from "@/fate/views"
 import { readableCaughtError } from "@/lib/errors"
 import { formatDateTime, formatMoney } from "@/lib/format"
+import { refreshDashboard } from "@/lib/dashboard"
 import { fetchOrder } from "@/lib/orders-api"
 import { OrderCancelConfirm } from "@/pages/orders/order-cancel-confirm"
 import { OrderCreateForm } from "@/pages/orders/order-create-form"
@@ -94,6 +95,8 @@ export function OrdersPage() {
               onCancel={() => setCreateOpen(false)}
               onCreated={async (order) => {
                 await refreshOrders()
+                await refreshProducts()
+                await refreshDashboard(fate)
                 setCreateOpen(false)
                 setDetailOrder(order)
               }}
@@ -142,6 +145,7 @@ export function OrdersPage() {
                 setCancelOpen(false)
                 await refreshOrders()
                 await refreshProducts()
+                await refreshDashboard(fate)
               }}
             />
           ) : null}

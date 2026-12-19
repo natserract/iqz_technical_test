@@ -5,30 +5,37 @@ import { DashboardView } from "@/fate/views"
 import { formatMoney } from "@/lib/format"
 
 export function DashboardPage() {
-  const { dashboard } = useRequest({
-    dashboard: { view: DashboardView },
-  })
+  const { dashboard } = useRequest(
+    {
+      dashboard: { view: DashboardView },
+    },
+    { mode: "network-only" },
+  )
   const data = useView(DashboardView, dashboard)
 
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader icon={LayoutDashboardIcon} title="Dashboard" />
       <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Products" value={String(data.productCount)} hint="Catalog size" />
         <MetricCard
-          label="Low or out of stock"
-          value={String(data.lowStockCount)}
-          hint="Needs replenishment"
+          label="Total products"
+          value={String(data.total_products)}
+          hint="Catalog size"
         />
         <MetricCard
-          label="Open orders"
-          value={String(data.openOrderCount)}
-          hint="CREATED orders"
+          label="Active products"
+          value={String(data.active_products)}
+          hint="Available to order"
         />
         <MetricCard
-          label="Inventory value"
-          value={formatMoney(data.inventoryValue)}
+          label="Total stock value"
+          value={formatMoney(data.total_stock_value)}
           hint="Price × stock on hand"
+        />
+        <MetricCard
+          label="Low-stock count"
+          value={String(data.low_stock_count)}
+          hint="Stock at or below 10"
         />
       </div>
     </div>

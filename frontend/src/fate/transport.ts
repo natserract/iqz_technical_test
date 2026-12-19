@@ -25,13 +25,11 @@ import {
   type ProductUpdateInput,
   type StockMovement,
 } from "@/contracts"
-import { mockActivity, mockDashboard } from "@/data/mock"
 import { matchesQuery } from "@/lib/format"
 import { API_BASE_URL } from "@/lib/api"
 import { ApiRequestError } from "@/lib/errors"
 import { fetchOrder, fetchOrders } from "@/lib/orders-api"
-import { activityEventSchema } from "@/views/activity"
-import { dashboardSchema } from "@/views/dashboard"
+import { dashboardSummarySchema } from "@/views/dashboard"
 
 const productMutations = {
   "product.create": true,
@@ -137,6 +135,12 @@ async function fetchProductMovements(productId: string) {
   return listMovementsResponseSchema.parse(payload)
 }
 
+async function fetchDashboard() {
+  const payload = await requestJson("/api/summary")
+  const parsed = dashboardSummarySchema.parse(payload)
+  return { id: "main", ...parsed, __typename: "Dashboard" as const }
+}
+
 function movementSearchValues(movement: StockMovement) {
   return [
     movement.id,
@@ -175,16 +179,9 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
       return orders.map((item) => asOrderEntity(orderSchema.parse(item)))
     }
 
-    if (type === "ActivityEvent") {
-      const parsed = activityEventSchema.array().parse(mockActivity)
-      return parsed
-        .filter((item) => wanted.has(item.id))
-        .map((item) => ({ ...item, __typename: "ActivityEvent" }))
-    }
-
     if (type === "Dashboard") {
-      const parsed = dashboardSchema.parse(mockDashboard)
-      return wanted.has(parsed.id) ? [{ ...parsed, __typename: "Dashboard" }] : []
+      const parsed = await fetchDashboard()
+      return wanted.has(parsed.id) ? [parsed] : []
     }
 
     throw new Error(`Unsupported entity type: ${type}`)
@@ -223,22 +220,12 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
       )
     }
 
-    if (proc === "activity") {
-      const parsed = activityEventSchema
-        .array()
-        .parse(
-          mockActivity.filter((item) => matchesQuery(query, [item.id, item.kind, item.message])),
-        )
-      return toConnection(parsed, "ActivityEvent")
-    }
-
     throw new Error(`Unsupported list procedure: ${proc}`)
   },
 
   async fetchQuery(proc) {
     if (proc === "dashboard") {
-      const parsed = dashboardSchema.parse(mockDashboard)
-      return { ...parsed, __typename: "Dashboard" }
+      return fetchDashboard()
     }
 
     throw new Error(`Unsupported query procedure: ${proc}`)

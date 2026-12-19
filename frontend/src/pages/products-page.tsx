@@ -1,6 +1,6 @@
 import { PackageIcon } from "lucide-react"
 import { useState } from "react"
-import { useRefetch, useRequest, type ViewRef } from "react-fate"
+import { useFateClient, useRefetch, useRequest, type ViewRef } from "react-fate"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select"
 import { CountLine, PageHeader, SearchField } from "@/design-system"
 import type { ProductListStatus } from "@/contracts"
+import { refreshDashboard } from "@/lib/dashboard"
 import { ProductCreateForm } from "@/pages/products/product-create-form"
 import { ProductDeleteConfirm } from "@/pages/products/product-delete-confirm"
 import { ProductDetailDialog } from "@/pages/products/product-detail-dialog"
@@ -29,6 +30,7 @@ import { ProductTable, ProductTableView } from "@/pages/products/product-table"
 const PAGE_SIZE = 20
 
 export function ProductsPage() {
+  const fate = useFateClient()
   const [search, setSearch] = useState("")
   const [status, setStatus] = useState<ProductListStatus>("all")
   const [lowStock, setLowStock] = useState(false)
@@ -57,6 +59,7 @@ export function ProductsPage() {
 
   async function refreshList() {
     await refetch()
+    await refreshDashboard(fate)
   }
 
   return (

@@ -1,6 +1,5 @@
 import { view } from "react-fate"
 import type {
-  ActivityEventEntity,
   DashboardEntity,
   OrderEntity,
   StockMovementEntity,
@@ -26,17 +25,10 @@ export const OrderView = view<OrderEntity>()({
   items: true,
 })
 
-export const ActivityEventView = view<ActivityEventEntity>()({
-  id: true,
-  kind: true,
-  message: true,
-  createdAt: true,
-})
-
 export const DashboardView = view<DashboardEntity>()({
   id: true,
-  productCount: true,
-  lowStockCount: true,
-  openOrderCount: true,
-  inventoryValue: true,
+  total_products: true,
+  active_products: true,
+  total_stock_value: true,
+  low_stock_count: true,
 })

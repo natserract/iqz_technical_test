@@ -8,6 +8,7 @@ import (
 	adjustendpoints "iqz-technical-test/internal/products/features/adjust_stock/v1/endpoints"
 	createendpoints "iqz-technical-test/internal/products/features/create_product/v1/endpoints"
 	deleteendpoints "iqz-technical-test/internal/products/features/delete_product/v1/endpoints"
+	summaryendpoints "iqz-technical-test/internal/products/features/get_summary/v1/endpoints"
 	movementendpoints "iqz-technical-test/internal/products/features/list_movements/v1/endpoints"
 	listendpoints "iqz-technical-test/internal/products/features/list_products/v1/endpoints"
 	updateendpoints "iqz-technical-test/internal/products/features/update_product/v1/endpoints"
@@ -27,14 +28,17 @@ func ConfigureEndpoints(
 	db *postgres.Postgres,
 	querier gen.Querier,
 ) {
+	var apiGroup *route.RouterGroup
 	var group *route.RouterGroup
 	r.RouteBuilder().RegisterGroupFunc("/api", func(api *route.RouterGroup) {
+		apiGroup = api
 		group = api.Group("/products")
 	})
 
 	routeParams := params.ProductsRouteParams{
 		Cfg:           cfg,
 		Logger:        log,
+		APIGroup:      apiGroup,
 		ProductsGroup: group,
 		Validator:     v,
 		DB:            db,
@@ -48,5 +52,6 @@ func ConfigureEndpoints(
 		deleteendpoints.NewDeleteProductEndpoint(routeParams),
 		adjustendpoints.NewAdjustStockEndpoint(routeParams),
 		movementendpoints.NewListMovementsEndpoint(routeParams),
+		summaryendpoints.NewGetSummaryEndpoint(routeParams),
 	})
 }

@@ -1,7 +1,6 @@
 import { clientRoot, createClient, mutation } from "react-fate"
 import { inventoryTransport } from "@/fate/transport"
 import type {
-  ActivityEventEntity,
   DashboardEntity,
   OrderEntity,
   ProductEntity,
@@ -21,7 +20,6 @@ const roots = {
   products: clientRoot<ProductEntity[], "Product", ListProductsQuery>("Product"),
   stockMovements: clientRoot<StockMovementEntity[], "StockMovement", MovementListArgs>("StockMovement"),
   orders: clientRoot<OrderEntity[], "Order", SearchArgs>("Order"),
-  activity: clientRoot<ActivityEventEntity[], "ActivityEvent", SearchArgs>("ActivityEvent"),
   dashboard: clientRoot<DashboardEntity, "Dashboard">("Dashboard"),
 }
 
@@ -43,7 +41,6 @@ export const fateClient = createClient<[InventoryRoots, InventoryMutations]>({
     { type: "Product" },
     { type: "StockMovement" },
     { type: "Order" },
-    { type: "ActivityEvent" },
     { type: "Dashboard" },
   ],
 })

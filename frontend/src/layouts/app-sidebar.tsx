@@ -1,18 +1,10 @@
 import {
-  ActivityIcon,
   BoxesIcon,
-  ChevronRightIcon,
   LayoutDashboardIcon,
   PackageIcon,
-  SettingsIcon,
   ShoppingCartIcon,
 } from "lucide-react"
 import { NavLink, useLocation } from "react-router-dom"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
 import {
   Sidebar,
   SidebarContent,
@@ -21,9 +13,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 
 const primaryNav = [
@@ -31,12 +20,10 @@ const primaryNav = [
   { to: "/products", label: "Products", icon: PackageIcon },
   { to: "/stock", label: "Stock", icon: BoxesIcon },
   { to: "/orders", label: "Orders", icon: ShoppingCartIcon },
-  { to: "/activity", label: "Activity", icon: ActivityIcon },
 ] as const
 
 export function AppSidebar() {
   const location = useLocation()
-  const settingsOpen = location.pathname.startsWith("/settings")
 
   return (
     <Sidebar
@@ -61,37 +48,6 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              <Collapsible defaultOpen={settingsOpen} className="group/collapsible">
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      isActive={settingsOpen}
-                      tooltip="Settings"
-                    >
-                      <SettingsIcon />
-                      <span>Settings</span>
-                      <ChevronRightIcon className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton asChild isActive={location.pathname === "/settings"}>
-                          <NavLink to="/settings">General</NavLink>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton
-                          asChild
-                          isActive={location.pathname === "/settings/workspace"}
-                        >
-                          <NavLink to="/settings/workspace">Workspace</NavLink>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

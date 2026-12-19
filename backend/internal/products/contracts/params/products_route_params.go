@@ -13,6 +13,7 @@ import (
 type ProductsRouteParams struct {
 	Cfg           *config.Config
 	Logger        logger.Logger
+	APIGroup      *route.RouterGroup
 	ProductsGroup *route.RouterGroup
 	Validator     *validator.Validate
 	DB            *postgres.Postgres
