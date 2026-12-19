@@ -1,6 +1,6 @@
 package dtos
 
-import "iqz-technical-test/internal/validate"
+import "iqz-technical-test/internal/common/validate"
 
 // UpdateProductRequestDTO is the PUT /api/products/{id} body.
 type UpdateProductRequestDTO struct {

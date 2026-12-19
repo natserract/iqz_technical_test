@@ -25,7 +25,7 @@ cp backend/.env.example backend/.env
 | `.env.prod` | Production Docker Compose |
 | `backend/.env` | Host-native backend (`./dev.sh`, `make`) |
 
-Edit `.env.prod` before a production deploy. Replace `POSTGRES_PASSWORD=change-me` and set `SENTRY_DSN` if you use Sentry.
+Edit `.env.prod` before a production deploy. Replace `POSTGRES_PASSWORD=change-me`.
 
 Local Compose uses `POSTGRES_HOST=db`. Host-native backend uses `POSTGRES_HOST=localhost`.
 

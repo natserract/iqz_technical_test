@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/go-playground/validator/v10"
-	"iqz-technical-test/internal/validate"
+	"iqz-technical-test/internal/common/validate"
 )
 
 // OrderItemRequestDTO is one POST /api/orders line.

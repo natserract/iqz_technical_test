@@ -4,11 +4,11 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/id"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
+	"iqz-technical-test/internal/common/pgerr"
 	"iqz-technical-test/internal/products/contracts/dto"
 	"iqz-technical-test/internal/products/features/create_product/v1/dtos"
-	"iqz-technical-test/internal/products/pgerr"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )

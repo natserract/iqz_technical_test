@@ -128,11 +128,3 @@ SELECT EXISTS(
     FROM products
     WHERE id = sqlc.arg(id)
 );
-
--- name: GetProductSummary :one
-SELECT
-    COUNT(*)::bigint AS total_products,
-    COUNT(*) FILTER (WHERE is_active)::bigint AS active_products,
-    COALESCE(SUM(price * stock), 0)::bigint AS total_stock_value,
-    COUNT(*) FILTER (WHERE stock <= 10)::bigint AS low_stock_count
-FROM products;

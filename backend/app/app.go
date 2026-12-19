@@ -10,23 +10,19 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/hlog"
 	"github.com/cloudwego/hertz/pkg/common/utils"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
-	"github.com/getsentry/sentry-go"
-	"github.com/hertz-contrib/hertzsentry"
 	"go.uber.org/fx"
 	appconfig "iqz-technical-test/config"
+	"iqz-technical-test/internal/common/validate"
 	"iqz-technical-test/internal/orders"
 	"iqz-technical-test/internal/products"
 	"iqz-technical-test/internal/reports"
-	"iqz-technical-test/internal/validate"
 	"iqz-technical-test/pkg/config"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/pkg/environment"
-	"iqz-technical-test/pkg/fxapp"
 	"iqz-technical-test/pkg/http/hertz"
 	"iqz-technical-test/pkg/http/hertz/contracts"
 	"iqz-technical-test/pkg/logger"
 	"iqz-technical-test/pkg/logger/external/fxlog"
-	"iqz-technical-test/pkg/sentryutil"
 	"iqz-technical-test/schema/postgres/gen"
 )
 
@@ -55,7 +51,7 @@ func NewApp() *fx.App {
 			config.ModuleFunc(env),
 			logger.ModuleFunc(log),
 			fxlog.FxLogger,
-			fx.ErrorHook(fxapp.NewFxErrorHandler(log)),
+			fx.ErrorHook(newFxErrorHandler(log)),
 			appModule,
 		),
 	)
@@ -87,35 +83,13 @@ func (a *App) RegisterFeatureModules() fx.Option {
 func (a *App) RegisterRootEndpoints() fx.Option {
 	return fx.Invoke(
 		func(
-			lc fx.Lifecycle,
 			server contracts.HertzHttpServer,
 			cfg *appconfig.Config,
-			env environment.Environment,
-			log logger.Logger,
 		) error {
-			// Initialize sentry
-			lc.Append(fx.Hook{
-				OnStart: func(context.Context) error {
-					sentryutil.InitSentry(cfg.SentryDsn, "iqz-technical-test", env)
-					return nil
-				},
-				OnStop: func(ctx context.Context) error {
-					sentry.Flush(time.Second)
-
-					return nil
-				},
-			})
-
-			// config root endpoint
 			server.RouteBuilder().
 				RegisterRoutes(func(h *hertz.Hertz) {
-					h.Use(hertzsentry.NewSentry(
-						hertzsentry.WithSendRequest(true),
-						hertzsentry.WithRePanic(true),
-					))
 					h.Use(recovery.Recovery(recovery.WithRecoveryHandler(
 						func(ctx context.Context, c *app.RequestContext, err interface{}, stack []byte) {
-							sentryutil.SentryErrorWithContext(err.(error), c)
 							hlog.SystemLogger().CtxErrorf(ctx, "[Recovery] err=%v\nstack=%s", err, stack)
 							c.AbortWithStatus(consts.StatusInternalServerError)
 						},
@@ -141,4 +115,16 @@ func (a *App) RegisterRootEndpoints() fx.Option {
 			return nil
 		},
 	)
+}
+
+type fxErrorHandler struct {
+	logger logger.Logger
+}
+
+func newFxErrorHandler(log logger.Logger) *fxErrorHandler {
+	return &fxErrorHandler{logger: log}
+}
+
+func (h *fxErrorHandler) HandleError(e error) {
+	h.logger.Error(e)
 }

@@ -2,9 +2,9 @@ package commands
 
 import (
 	"github.com/go-playground/validator/v10"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/products/features/update_product/v1/dtos"
-	"iqz-technical-test/internal/validate"
+	"iqz-technical-test/internal/common/validate"
 )
 
 const (

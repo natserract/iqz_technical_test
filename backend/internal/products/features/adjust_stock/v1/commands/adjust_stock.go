@@ -2,9 +2,9 @@ package commands
 
 import (
 	"github.com/go-playground/validator/v10"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/products/features/adjust_stock/v1/dtos"
-	"iqz-technical-test/internal/validate"
+	"iqz-technical-test/internal/common/validate"
 )
 
 // AdjustStock is the canonical stock-adjust command.

@@ -6,10 +6,10 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/mehdihadeli/go-mediatr"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/reports/contracts/params"
 	"iqz-technical-test/internal/reports/features/get_daily_sales/v1/dtos"
 	"iqz-technical-test/internal/reports/features/get_daily_sales/v1/queries"
-	"iqz-technical-test/internal/reports/httperr"
 	"iqz-technical-test/pkg/http/hertz/contracts"
 )
 
@@ -30,12 +30,12 @@ func (ep *getDailySalesEndpoint) handler() app.HandlerFunc {
 	return func(ctx context.Context, c *app.RequestContext) {
 		query, apiErr := queries.Parse(c)
 		if apiErr != nil {
-			httperr.Write(c, ep.Logger, apiErr)
+			httpapi.WriteError(c, ep.Logger, apiErr)
 			return
 		}
 		result, err := mediatr.Send[*queries.GetDailySales, *dtos.GetDailySalesResponseDTO](ctx, query)
 		if err != nil {
-			httperr.Write(c, ep.Logger, err)
+			httpapi.WriteError(c, ep.Logger, err)
 			return
 		}
 		c.JSON(consts.StatusOK, result)

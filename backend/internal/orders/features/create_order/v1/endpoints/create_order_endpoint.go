@@ -5,11 +5,10 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/mehdihadeli/go-mediatr"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/orders/contracts/params"
 	"iqz-technical-test/internal/orders/features/create_order/v1/commands"
 	"iqz-technical-test/internal/orders/features/create_order/v1/dtos"
-	"iqz-technical-test/internal/orders/httperr"
 	"iqz-technical-test/pkg/http/hertz/contracts"
 )
 
@@ -52,7 +51,7 @@ func (ep *createOrderEndpoint) handler() app.HandlerFunc {
 
 		result, err := mediatr.Send[*commands.CreateOrder, *dtos.CreateOrderResult](ctx, cmd)
 		if err != nil {
-			httperr.Write(c, ep.Logger, err)
+			httpapi.WriteError(c, ep.Logger, err)
 			return
 		}
 		if result.Replayed {

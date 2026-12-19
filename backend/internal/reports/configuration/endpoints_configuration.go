@@ -5,6 +5,7 @@ import (
 	"iqz-technical-test/config"
 	"iqz-technical-test/internal/reports/contracts/params"
 	dailyendpoints "iqz-technical-test/internal/reports/features/get_daily_sales/v1/endpoints"
+	summaryendpoints "iqz-technical-test/internal/reports/features/get_summary/v1/endpoints"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/pkg/http/hertz"
 	"iqz-technical-test/pkg/http/hertz/contracts"
@@ -35,5 +36,6 @@ func ConfigureEndpoints(
 
 	hertz.RegisterEndpoints([]contracts.Endpoint{
 		dailyendpoints.NewGetDailySalesEndpoint(routeParams),
+		summaryendpoints.NewGetSummaryEndpoint(routeParams),
 	})
 }

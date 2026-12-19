@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/cloudwego/hertz/pkg/app"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/products/features/list_products/v1/dtos"
 )
 

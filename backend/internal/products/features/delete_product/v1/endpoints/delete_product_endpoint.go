@@ -6,11 +6,10 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/mehdihadeli/go-mediatr"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
 	"iqz-technical-test/internal/products/contracts/params"
 	"iqz-technical-test/internal/products/features/delete_product/v1/commands"
-	"iqz-technical-test/internal/products/httperr"
-	"iqz-technical-test/internal/products/pathid"
 	"iqz-technical-test/pkg/http/hertz/contracts"
 )
 
@@ -29,15 +28,19 @@ func (ep *deleteProductEndpoint) MapEndpoint() {
 
 func (ep *deleteProductEndpoint) handler() app.HandlerFunc {
 	return func(ctx context.Context, c *app.RequestContext) {
-		id, apiErr := pathid.Parse(c.Param("id"))
-		if apiErr != nil {
-			httpapi.Write(c, apiErr)
+		productID := c.Param("id")
+		if !id.Valid(id.Product, productID) {
+			httpapi.Write(c, httpapi.Validation([]httpapi.Detail{{
+				Field:   "id",
+				Code:    httpapi.DetailInvalidValue,
+				Message: "id must be a product TypeID",
+			}}))
 			return
 		}
 
-		_, err := mediatr.Send[*commands.DeleteProduct, *commands.DeleteResult](ctx, &commands.DeleteProduct{ID: id})
+		_, err := mediatr.Send[*commands.DeleteProduct, *commands.DeleteResult](ctx, &commands.DeleteProduct{ID: productID})
 		if err != nil {
-			httperr.Write(c, ep.Logger, err)
+			httpapi.WriteError(c, ep.Logger, err)
 			return
 		}
 		c.Status(consts.StatusNoContent)

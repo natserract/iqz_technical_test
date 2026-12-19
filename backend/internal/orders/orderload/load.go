@@ -3,9 +3,9 @@ package orderload
 import (
 	"context"
 
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/orders/contracts/dto"
-	"iqz-technical-test/internal/orders/pgerr"
+	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )
 
@@ -13,7 +13,7 @@ import (
 func Load(ctx context.Context, querier gen.Querier, db gen.DBTX, orderID string) (*dto.OrderResponse, error) {
 	order, err := querier.GetSalesOrder(ctx, db, orderID)
 	if err != nil {
-		if pgerr.IsNoRows(err) {
+		if postgres.IsNoRows(err) {
 			return nil, httpapi.NotFound("This order was not found.")
 		}
 		return nil, err

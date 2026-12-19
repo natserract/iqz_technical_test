@@ -7,12 +7,10 @@ require (
 	github.com/caarlos0/env/v11 v11.3.1
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/cloudwego/hertz v0.10.2
-	github.com/getsentry/sentry-go v0.35.3
 	github.com/go-playground/validator/v10 v10.30.0
 	github.com/goccy/go-json v0.12.0
 	github.com/google/uuid v1.6.0
 	github.com/hertz-contrib/cors v0.1.0
-	github.com/hertz-contrib/hertzsentry v0.1.0
 	github.com/hertz-contrib/requestid v1.1.0
 	github.com/iancoleman/strcase v0.3.0
 	github.com/jackc/pgx/v5 v5.7.6

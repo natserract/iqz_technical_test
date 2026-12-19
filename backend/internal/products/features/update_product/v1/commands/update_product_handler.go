@@ -4,10 +4,9 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/products/contracts/dto"
 	"iqz-technical-test/internal/products/features/update_product/v1/dtos"
-	"iqz-technical-test/internal/products/pgerr"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )
@@ -33,7 +32,7 @@ func (h *UpdateProductHandler) Handle(ctx context.Context, cmd *UpdateProduct) (
 		IsActive:    cmd.IsActive,
 	})
 	if err != nil {
-		if pgerr.IsNoRows(err) {
+		if postgres.IsNoRows(err) {
 			return nil, httpapi.NotFound("This product was not found.")
 		}
 		return nil, err

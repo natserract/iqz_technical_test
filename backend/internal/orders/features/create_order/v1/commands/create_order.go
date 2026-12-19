@@ -8,9 +8,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-playground/validator/v10"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/orders/features/create_order/v1/dtos"
-	"iqz-technical-test/internal/validate"
+	"iqz-technical-test/internal/common/validate"
 )
 
 const (

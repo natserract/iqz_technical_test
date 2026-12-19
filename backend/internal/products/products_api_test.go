@@ -12,8 +12,8 @@ import (
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/common/ut"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/id"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
 	"iqz-technical-test/internal/products/configuration"
 	"iqz-technical-test/internal/products/contracts/dto"
 	"iqz-technical-test/internal/products/contracts/params"
@@ -21,12 +21,10 @@ import (
 	adjustendpoints "iqz-technical-test/internal/products/features/adjust_stock/v1/endpoints"
 	createendpoints "iqz-technical-test/internal/products/features/create_product/v1/endpoints"
 	deleteendpoints "iqz-technical-test/internal/products/features/delete_product/v1/endpoints"
-	summarydtos "iqz-technical-test/internal/products/features/get_summary/v1/dtos"
-	summaryendpoints "iqz-technical-test/internal/products/features/get_summary/v1/endpoints"
 	movementendpoints "iqz-technical-test/internal/products/features/list_movements/v1/endpoints"
 	listendpoints "iqz-technical-test/internal/products/features/list_products/v1/endpoints"
 	updateendpoints "iqz-technical-test/internal/products/features/update_product/v1/endpoints"
-	"iqz-technical-test/internal/validate"
+	"iqz-technical-test/internal/common/validate"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/pkg/http/hertz"
 	"iqz-technical-test/pkg/http/hertz/contracts"
@@ -54,11 +52,9 @@ func TestMain(m *testing.M) {
 	}
 
 	engine = server.Default()
-	api := engine.Group("/api")
-	group := api.Group("/products")
+	group := engine.Group("/api").Group("/products")
 	routeParams := params.ProductsRouteParams{
 		Logger:        logger.NewLogger("error", "test"),
-		APIGroup:      api,
 		ProductsGroup: group,
 		Validator:     validate.New(),
 		DB:            db,
@@ -71,7 +67,6 @@ func TestMain(m *testing.M) {
 		deleteendpoints.NewDeleteProductEndpoint(routeParams),
 		adjustendpoints.NewAdjustStockEndpoint(routeParams),
 		movementendpoints.NewListMovementsEndpoint(routeParams),
-		summaryendpoints.NewGetSummaryEndpoint(routeParams),
 	})
 
 	code := m.Run()
@@ -254,40 +249,6 @@ func TestAdjustStock(t *testing.T) {
 	assertError(t, badBody, consts.StatusBadRequest, httpapi.CodeValidationError)
 }
 
-func TestGetSummary(t *testing.T) {
-	resetDB(t)
-
-	empty := getSummary(t)
-	if empty.TotalProducts != 0 || empty.ActiveProducts != 0 || empty.TotalStockValue != 0 || empty.LowStockCount != 0 {
-		t.Fatalf("empty summary = %+v", empty)
-	}
-
-	insertProduct(t, "SKU-AAA", "Kopi Summary", 1000, 12, true)
-	insertProduct(t, "SKU-BBB", "Teh Summary", 2500, 4, true)
-	insertProduct(t, "SKU-CCC", "Hidden Summary", 4000, 8, false)
-
-	mixed := getSummary(t)
-	if mixed.TotalProducts != 3 || mixed.ActiveProducts != 2 || mixed.LowStockCount != 2 {
-		t.Fatalf("mixed summary = %+v", mixed)
-	}
-	if mixed.TotalStockValue != 1000*12+2500*4+4000*8 {
-		t.Fatalf("stock value = %d", mixed.TotalStockValue)
-	}
-
-	adjusted := perform(t, http.MethodPost, "/api/products/"+productIDBySKU(t, "SKU-BBB")+"/stock", `{"type":"in","qty":8}`)
-	if adjusted.Code != consts.StatusCreated {
-		t.Fatalf("adjust status = %d body = %s", adjusted.Code, adjusted.Body.String())
-	}
-
-	after := getSummary(t)
-	if after.TotalProducts != 3 || after.ActiveProducts != 2 || after.LowStockCount != 1 {
-		t.Fatalf("adjusted summary = %+v", after)
-	}
-	if after.TotalStockValue != 1000*12+2500*12+4000*8 {
-		t.Fatalf("adjusted stock value = %d", after.TotalStockValue)
-	}
-}
-
 func TestListMovements(t *testing.T) {
 	resetDB(t)
 	created := createProduct(t, `{"name":"History Tea","price":12000}`)
@@ -400,17 +361,6 @@ func createProduct(t *testing.T, body string) dto.ProductResponse {
 	var product dto.ProductResponse
 	decode(t, result.Body.Bytes(), &product)
 	return product
-}
-
-func getSummary(t *testing.T) summarydtos.GetSummaryResponseDTO {
-	t.Helper()
-	result := perform(t, http.MethodGet, "/api/summary", "")
-	if result.Code != consts.StatusOK {
-		t.Fatalf("summary status = %d body = %s", result.Code, result.Body.String())
-	}
-	var summary summarydtos.GetSummaryResponseDTO
-	decode(t, result.Body.Bytes(), &summary)
-	return summary
 }
 
 func listProducts(t *testing.T, path string) dto.ProductListResponse {

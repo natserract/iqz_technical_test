@@ -15,12 +15,14 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/ut"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"iqz-technical-test/config"
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/id"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
 	"iqz-technical-test/internal/reports/configuration"
 	"iqz-technical-test/internal/reports/contracts/params"
 	dailydtos "iqz-technical-test/internal/reports/features/get_daily_sales/v1/dtos"
 	dailyendpoints "iqz-technical-test/internal/reports/features/get_daily_sales/v1/endpoints"
+	summarydtos "iqz-technical-test/internal/reports/features/get_summary/v1/dtos"
+	summaryendpoints "iqz-technical-test/internal/reports/features/get_summary/v1/endpoints"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/pkg/http/hertz"
 	"iqz-technical-test/pkg/http/hertz/contracts"
@@ -59,6 +61,7 @@ func TestMain(m *testing.M) {
 	}
 	hertz.RegisterEndpoints([]contracts.Endpoint{
 		dailyendpoints.NewGetDailySalesEndpoint(routeParams),
+		summaryendpoints.NewGetSummaryEndpoint(routeParams),
 	})
 
 	code := m.Run()
@@ -91,7 +94,7 @@ func TestGetDailySalesEmptyDay(t *testing.T) {
 
 func TestGetDailySalesMixedCreatedAndCancelled(t *testing.T) {
 	resetDB(t)
-	productID := insertProduct(t, "SKU-RPT", "Report Item", 1000, 20)
+	productID := insertProduct(t, "SKU-RPT", "Report Item", 1000, 20, true)
 	createdAt := time.Date(2026, 12, 19, 10, 0, 0, 0, jakarta(t))
 
 	insertOrder(t, productID, "CREATED", createdAt, 2, 1000)
@@ -115,7 +118,7 @@ func TestGetDailySalesMixedCreatedAndCancelled(t *testing.T) {
 
 func TestGetDailySalesJakartaMidnightBoundary(t *testing.T) {
 	resetDB(t)
-	productID := insertProduct(t, "SKU-MID", "Midnight Item", 1500, 10)
+	productID := insertProduct(t, "SKU-MID", "Midnight Item", 1500, 10, true)
 	loc := jakarta(t)
 
 	insertOrder(t, productID, "CREATED", time.Date(2026, 12, 18, 23, 59, 59, 0, loc), 1, 1500)
@@ -129,6 +132,42 @@ func TestGetDailySalesJakartaMidnightBoundary(t *testing.T) {
 	current := getDailySales(t, "2026-12-19")
 	if current.OrderCount != 1 || current.ItemsSold != 2 || current.TotalSales != 3000 {
 		t.Fatalf("2026-12-19 report = %+v", current)
+	}
+}
+
+func TestGetSummary(t *testing.T) {
+	resetDB(t)
+
+	empty := getSummary(t)
+	if empty.TotalProducts != 0 || empty.ActiveProducts != 0 || empty.TotalStockValue != 0 || empty.LowStockCount != 0 {
+		t.Fatalf("empty summary = %+v", empty)
+	}
+
+	insertProduct(t, "SKU-AAA", "Kopi Summary", 1000, 12, true)
+	teaID := insertProduct(t, "SKU-BBB", "Teh Summary", 2500, 4, true)
+	insertProduct(t, "SKU-CCC", "Hidden Summary", 4000, 8, false)
+
+	mixed := getSummary(t)
+	if mixed.TotalProducts != 3 || mixed.ActiveProducts != 2 || mixed.LowStockCount != 2 {
+		t.Fatalf("mixed summary = %+v", mixed)
+	}
+	if mixed.TotalStockValue != 1000*12+2500*4+4000*8 {
+		t.Fatalf("stock value = %d", mixed.TotalStockValue)
+	}
+
+	_, err := testDB.Db.Exec(context.Background(), `
+		UPDATE products SET stock = stock + 8 WHERE id = $1
+	`, teaID)
+	if err != nil {
+		t.Fatalf("adjust stock: %v", err)
+	}
+
+	after := getSummary(t)
+	if after.TotalProducts != 3 || after.ActiveProducts != 2 || after.LowStockCount != 1 {
+		t.Fatalf("adjusted summary = %+v", after)
+	}
+	if after.TotalStockValue != 1000*12+2500*12+4000*8 {
+		t.Fatalf("adjusted stock value = %d", after.TotalStockValue)
 	}
 }
 
@@ -150,6 +189,17 @@ func getDailySales(t *testing.T, date string) dailydtos.GetDailySalesResponseDTO
 	var report dailydtos.GetDailySalesResponseDTO
 	decode(t, result.Body.Bytes(), &report)
 	return report
+}
+
+func getSummary(t *testing.T) summarydtos.GetSummaryResponseDTO {
+	t.Helper()
+	result := perform(t, http.MethodGet, "/api/summary", "")
+	if result.Code != consts.StatusOK {
+		t.Fatalf("summary status = %d body = %s", result.Code, result.Body.String())
+	}
+	var summary summarydtos.GetSummaryResponseDTO
+	decode(t, result.Body.Bytes(), &summary)
+	return summary
 }
 
 type httpResult struct {
@@ -200,7 +250,7 @@ func resetDB(t *testing.T) {
 	}
 }
 
-func insertProduct(t *testing.T, sku, name string, price int64, stock int32) string {
+func insertProduct(t *testing.T, sku, name string, price int64, stock int32, active bool) string {
 	t.Helper()
 	productID, err := id.New(id.Product)
 	if err != nil {
@@ -208,8 +258,8 @@ func insertProduct(t *testing.T, sku, name string, price int64, stock int32) str
 	}
 	_, err = testDB.Db.Exec(context.Background(), `
 		INSERT INTO products (id, sku, name, price, stock, is_active)
-		VALUES ($1, $2, $3, $4, $5, true)
-	`, productID, sku, name, price, stock)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, productID, sku, name, price, stock, active)
 	if err != nil {
 		t.Fatalf("insert product: %v", err)
 	}

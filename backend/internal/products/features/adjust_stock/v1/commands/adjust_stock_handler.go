@@ -5,11 +5,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/id"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
+	"iqz-technical-test/internal/common/pgerr"
 	"iqz-technical-test/internal/products/contracts/dto"
 	"iqz-technical-test/internal/products/features/adjust_stock/v1/dtos"
-	"iqz-technical-test/internal/products/pgerr"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )
@@ -99,13 +99,13 @@ func (h *AdjustStockHandler) applyStock(ctx context.Context, tx pgx.Tx, cmd *Adj
 	if apiErr := pgerr.MapStockWriteError(err); apiErr != nil {
 		return apiErr
 	}
-	if !pgerr.IsNoRows(err) {
+	if !postgres.IsNoRows(err) {
 		return err
 	}
 
 	product, getErr := h.querier.GetProduct(ctx, tx, cmd.ProductID)
 	if getErr != nil {
-		if pgerr.IsNoRows(getErr) {
+		if postgres.IsNoRows(getErr) {
 			return httpapi.NotFound("This product was not found.")
 		}
 		return getErr

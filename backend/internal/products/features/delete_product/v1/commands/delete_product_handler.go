@@ -3,8 +3,8 @@ package commands
 import (
 	"context"
 
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/products/pgerr"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/pgerr"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )

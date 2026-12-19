@@ -1,6 +1,6 @@
 package dtos
 
-import "iqz-technical-test/internal/validate"
+import "iqz-technical-test/internal/common/validate"
 
 // CreateProductRequestDTO is the POST /api/products body.
 type CreateProductRequestDTO struct {

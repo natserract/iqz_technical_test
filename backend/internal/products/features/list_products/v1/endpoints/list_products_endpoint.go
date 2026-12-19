@@ -6,11 +6,10 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/mehdihadeli/go-mediatr"
-	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/common/httpapi"
 	"iqz-technical-test/internal/products/contracts/params"
 	"iqz-technical-test/internal/products/features/list_products/v1/dtos"
 	"iqz-technical-test/internal/products/features/list_products/v1/queries"
-	"iqz-technical-test/internal/products/httperr"
 	"iqz-technical-test/pkg/http/hertz/contracts"
 )
 
@@ -37,7 +36,7 @@ func (ep *listProductsEndpoint) handler() app.HandlerFunc {
 
 		result, err := mediatr.Send[*queries.ListProducts, *dtos.ListProductsResponseDTO](ctx, query)
 		if err != nil {
-			httperr.Write(c, ep.Logger, err)
+			httpapi.WriteError(c, ep.Logger, err)
 			return
 		}
 		c.JSON(consts.StatusOK, result)

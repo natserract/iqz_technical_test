@@ -3,7 +3,6 @@ package logger
 import (
 	"os"
 
-	"github.com/cloudwego/hertz/pkg/app"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"iqz-technical-test/pkg/environment"
@@ -33,7 +32,6 @@ type Logger interface {
 	InternalLogger() *zap.Logger
 	DPanic(args ...interface{})
 	DPanicf(template string, args ...interface{})
-	HttpInfo(ctx *app.RequestContext, timeDuration string)
 }
 
 type logger struct {
@@ -224,30 +222,6 @@ func (l *logger) Fatal(args ...interface{}) {
 // Fatalf uses fmt.Sprintf to log a templated message, then calls os.Exit.
 func (l *logger) Fatalf(template string, args ...interface{}) {
 	l.sugarLogger.Fatalf(template, args...)
-}
-
-// Log Info uses fmt.Sprintf to log a templated message, then calls os.Exit.
-func (l *logger) HttpInfo(ctx *app.RequestContext, timeDuration string) {
-	var (
-		requestBody, responseBody string
-	)
-	if body := ctx.Request.Body(); len(body) > 0 {
-		requestBody = string(body)
-	}
-
-	// Log response details (response status code, duration, and body)
-	statusCode := ctx.Response.StatusCode()
-
-	// Create a JSON log entry for the response
-	l.sugarLogger.Infow("Http",
-		zap.String("method", string(ctx.Request.Method())),
-		zap.String("path", string(ctx.Request.RequestURI())),
-		zap.Int("status", statusCode),
-		zap.String("request_body", requestBody),
-		zap.String("response_body", responseBody),
-		zap.String("time_duration", timeDuration),
-	)
-
 }
 
 func mapToZapFields(data map[string]interface{}) []zap.Field {

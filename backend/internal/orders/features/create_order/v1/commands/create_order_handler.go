@@ -10,11 +10,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/id"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
 	"iqz-technical-test/internal/orders/features/create_order/v1/dtos"
 	"iqz-technical-test/internal/orders/orderload"
-	"iqz-technical-test/internal/orders/pgerr"
+	"iqz-technical-test/internal/common/pgerr"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )
@@ -145,7 +145,7 @@ func (h *CreateOrderHandler) create(ctx context.Context, tx pgx.Tx, cmd *CreateO
 			if apiErr := pgerr.MapStockWriteError(err); apiErr != nil {
 				return nil, apiErr
 			}
-			if pgerr.IsNoRows(err) {
+			if postgres.IsNoRows(err) {
 				available := int(bySKU[item.SKU].Stock)
 				return nil, insufficientStock([]httpapi.ShortItem{{
 					SKU:       item.SKU,

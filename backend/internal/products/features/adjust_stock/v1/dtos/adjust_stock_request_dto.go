@@ -1,6 +1,6 @@
 package dtos
 
-import "iqz-technical-test/internal/validate"
+import "iqz-technical-test/internal/common/validate"
 
 // AdjustStockRequestDTO is the POST /api/products/{id}/stock body.
 type AdjustStockRequestDTO struct {

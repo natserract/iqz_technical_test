@@ -5,11 +5,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"iqz-technical-test/internal/httpapi"
-	"iqz-technical-test/internal/id"
+	"iqz-technical-test/internal/common/httpapi"
+	"iqz-technical-test/internal/common/id"
 	"iqz-technical-test/internal/orders/features/cancel_order/v1/dtos"
 	"iqz-technical-test/internal/orders/orderload"
-	"iqz-technical-test/internal/orders/pgerr"
+	"iqz-technical-test/internal/common/pgerr"
 	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/schema/postgres/gen"
 )
@@ -54,12 +54,12 @@ func (h *CancelOrderHandler) Handle(ctx context.Context, cmd *CancelOrder) (*dto
 
 func (h *CancelOrderHandler) cancel(ctx context.Context, tx pgx.Tx, orderID string) (*dtos.CancelOrderResponseDTO, error) {
 	if _, err := h.querier.CancelSalesOrder(ctx, tx, orderID); err != nil {
-		if !pgerr.IsNoRows(err) {
+		if !postgres.IsNoRows(err) {
 			return nil, err
 		}
 		order, getErr := h.querier.GetSalesOrder(ctx, tx, orderID)
 		if getErr != nil {
-			if pgerr.IsNoRows(getErr) {
+			if postgres.IsNoRows(getErr) {
 				return nil, httpapi.NotFound("This order was not found.")
 			}
 			return nil, getErr

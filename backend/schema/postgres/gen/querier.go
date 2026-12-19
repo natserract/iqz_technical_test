@@ -32,7 +32,6 @@ type Querier interface {
 	ListSalesOrders(ctx context.Context, db DBTX) ([]*SalesOrders, error)
 	LockProductsByIDs(ctx context.Context, db DBTX, ids []string) ([]*LockProductsByIDsRow, error)
 	LockProductsBySKUs(ctx context.Context, db DBTX, skus []string) ([]*LockProductsBySKUsRow, error)
-	Ping(ctx context.Context, db DBTX) (int32, error)
 	ProductExists(ctx context.Context, db DBTX, id string) (bool, error)
 	UpdateProduct(ctx context.Context, db DBTX, arg UpdateProductParams) (*UpdateProductRow, error)
 }
