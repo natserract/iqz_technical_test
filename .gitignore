@@ -1,0 +1,60 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Go workspace
+go.work
+go.work.sum
+
+# Build / cache
+.go/
+.go-cache/
+tmp/
+air
+/bin/
+/build/
+build-errors.log
+
+# Frontend
+node_modules
+dist
+dist-ssr
+*.local
+
+# Env
+.env
+.env.dev
+.env.prod
+!.env.example
+!.env.prod.example
+!**/.env.example
+!**/.env.prod.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# IDE / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

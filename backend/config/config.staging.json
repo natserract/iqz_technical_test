@@ -1,0 +1,24 @@
+{
+    "appOptions": {
+        "serviceName": "iqz-technical-test"
+    },
+    "httpOptions": {
+        "name": "iqz-technical-test",
+        "port": ":3002",
+        "development": false,
+        "timeout": 30,
+        "basePath": "",
+        "host": "0.0.0.0",
+        "debugHeaders": false,
+        "httpClientDebug": false,
+        "debugErrorsResponse": false,
+        "ignoreLogUrls": ["metrics"]
+    },
+    "database": {
+        "host": "localhost",
+        "port": 5432,
+        "user": "postgres",
+        "password": "postgres",
+        "dbName": "iqz"
+    }
+}
