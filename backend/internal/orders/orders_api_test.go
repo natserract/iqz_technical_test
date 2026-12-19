@@ -13,6 +13,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/common/ut"
+	"github.com/cloudwego/hertz/pkg/protocol"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"iqz-technical-test/internal/httpapi"
 	"iqz-technical-test/internal/id"
@@ -298,6 +299,160 @@ func TestConcurrentOrdersOppositeSKUOrder(t *testing.T) {
 	assertInventoryInvariant(t)
 }
 
+func TestCreateOrderIdempotencyReplay(t *testing.T) {
+	resetDB(t)
+	insertProduct(t, "SKU-001", "Kopi", 85000, 10, true)
+	insertProduct(t, "SKU-005", "Sambal", 32000, 8, true)
+
+	body := `{"customer":"PT Maju Jaya","items":[{"sku":"SKU-005","qty":2},{"sku":"SKU-001","qty":4}]}`
+	first := performWithHeaders(http.MethodPost, "/api/orders", body, ut.Header{Key: "Idempotency-Key", Value: "order-1"})
+	if first.Code != consts.StatusCreated {
+		t.Fatalf("first status = %d body = %s", first.Code, first.Body.String())
+	}
+
+	replayBody := `{
+		"items":[{"qty":4,"sku":"SKU-001"},{"qty":2,"sku":"SKU-005"}],
+		"customer":"PT Maju Jaya"
+	}`
+	second := performWithHeaders(http.MethodPost, "/api/orders", replayBody, ut.Header{Key: "Idempotency-Key", Value: "order-1"})
+	if second.Code != consts.StatusCreated {
+		t.Fatalf("replay status = %d body = %s", second.Code, second.Body.String())
+	}
+	if second.Header.Get("Idempotent-Replayed") != "true" {
+		t.Fatalf("Idempotent-Replayed = %q", second.Header.Get("Idempotent-Replayed"))
+	}
+	if first.Body.String() != second.Body.String() {
+		t.Fatalf("replay body = %s, want %s", second.Body.String(), first.Body.String())
+	}
+	assertTableCount(t, "sales_orders", 1)
+	assertTableCount(t, "idempotency_keys", 1)
+	assertProductStock(t, productIDBySKU(t, "SKU-001"), 6)
+	assertProductStock(t, productIDBySKU(t, "SKU-005"), 6)
+	assertInventoryInvariant(t)
+}
+
+func TestCreateOrderIdempotencyKeyReused(t *testing.T) {
+	resetDB(t)
+	insertProduct(t, "SKU-001", "Kopi", 85000, 10, true)
+
+	first := performWithHeaders(http.MethodPost, "/api/orders", `{"customer":"PT","items":[{"sku":"SKU-001","qty":1}]}`, ut.Header{Key: "Idempotency-Key", Value: "reuse-1"})
+	if first.Code != consts.StatusCreated {
+		t.Fatalf("first status = %d body = %s", first.Code, first.Body.String())
+	}
+
+	second := performWithHeaders(http.MethodPost, "/api/orders", `{"customer":"CV","items":[{"sku":"SKU-001","qty":1}]}`, ut.Header{Key: "Idempotency-Key", Value: "reuse-1"})
+	assertError(t, second, consts.StatusUnprocessableEntity, httpapi.CodeIdempotencyKeyReused)
+	assertTableCount(t, "sales_orders", 1)
+	assertProductStock(t, productIDBySKU(t, "SKU-001"), 9)
+}
+
+func TestCreateOrderIdempotencyRetryAfterConflict(t *testing.T) {
+	resetDB(t)
+	insertProduct(t, "SKU-001", "Kopi", 85000, 1, true)
+
+	short := performWithHeaders(http.MethodPost, "/api/orders", `{"customer":"PT","items":[{"sku":"SKU-001","qty":2}]}`, ut.Header{Key: "Idempotency-Key", Value: "retry-1"})
+	assertError(t, short, consts.StatusConflict, httpapi.CodeInsufficientStock)
+	assertTableCount(t, "idempotency_keys", 0)
+	assertTableCount(t, "sales_orders", 0)
+
+	_, err := testDB.Db.Exec(context.Background(), `UPDATE products SET stock = 2 WHERE sku = 'SKU-001'`)
+	if err != nil {
+		t.Fatalf("restock: %v", err)
+	}
+
+	created := performWithHeaders(http.MethodPost, "/api/orders", `{"customer":"PT","items":[{"sku":"SKU-001","qty":2}]}`, ut.Header{Key: "Idempotency-Key", Value: "retry-1"})
+	if created.Code != consts.StatusCreated {
+		t.Fatalf("retry status = %d body = %s", created.Code, created.Body.String())
+	}
+	if created.Header.Get("Idempotent-Replayed") != "" {
+		t.Fatalf("fresh retry replayed: %q", created.Header.Get("Idempotent-Replayed"))
+	}
+	assertProductStock(t, productIDBySKU(t, "SKU-001"), 0)
+	assertTableCount(t, "sales_orders", 1)
+}
+
+func TestCreateOrderIdempotencyReplayAfterCancel(t *testing.T) {
+	resetDB(t)
+	insertProduct(t, "SKU-001", "Kopi", 85000, 10, true)
+
+	first := performWithHeaders(http.MethodPost, "/api/orders", `{"customer":"PT","items":[{"sku":"SKU-001","qty":3}]}`, ut.Header{Key: "Idempotency-Key", Value: "cancel-1"})
+	if first.Code != consts.StatusCreated {
+		t.Fatalf("first status = %d body = %s", first.Code, first.Body.String())
+	}
+	var created dto.OrderResponse
+	decode(t, first.Body.Bytes(), &created)
+	cancelOrder(t, created.ID)
+
+	replay := performWithHeaders(http.MethodPost, "/api/orders", `{"customer":"PT","items":[{"sku":"SKU-001","qty":3}]}`, ut.Header{Key: "Idempotency-Key", Value: "cancel-1"})
+	if replay.Code != consts.StatusCreated {
+		t.Fatalf("replay status = %d body = %s", replay.Code, replay.Body.String())
+	}
+	if replay.Header.Get("Idempotent-Replayed") != "true" {
+		t.Fatalf("Idempotent-Replayed = %q", replay.Header.Get("Idempotent-Replayed"))
+	}
+	if replay.Body.String() != first.Body.String() {
+		t.Fatalf("replay body = %s, want original %s", replay.Body.String(), first.Body.String())
+	}
+	var replayed dto.OrderResponse
+	decode(t, replay.Body.Bytes(), &replayed)
+	if replayed.Status != "CREATED" {
+		t.Fatalf("replayed status = %s", replayed.Status)
+	}
+	assertProductStock(t, productIDBySKU(t, "SKU-001"), 10)
+	assertTableCount(t, "sales_orders", 1)
+}
+
+func TestCreateOrderWithoutIdempotencyKey(t *testing.T) {
+	resetDB(t)
+	insertProduct(t, "SKU-001", "Kopi", 85000, 10, true)
+
+	created := createOrder(t, `{"customer":"PT","items":[{"sku":"SKU-001","qty":1}]}`)
+	if created.Status != "CREATED" {
+		t.Fatalf("status = %s", created.Status)
+	}
+	assertTableCount(t, "idempotency_keys", 0)
+	assertProductStock(t, productIDBySKU(t, "SKU-001"), 9)
+}
+
+func TestConcurrentCreateOrderSameIdempotencyKey(t *testing.T) {
+	resetDB(t)
+	insertProduct(t, "SKU-001", "Kopi", 85000, 10, true)
+
+	results := runParallel(t, 8, func(int) httpResult {
+		return performWithHeaders(
+			http.MethodPost,
+			"/api/orders",
+			`{"customer":"Race","items":[{"sku":"SKU-001","qty":1}]}`,
+			ut.Header{Key: "Idempotency-Key", Value: "race-1"},
+		)
+	})
+
+	var orderID string
+	replayed := 0
+	for _, result := range results {
+		if result.Code != consts.StatusCreated {
+			t.Fatalf("status = %d body = %s", result.Code, result.Body.String())
+		}
+		var order dto.OrderResponse
+		decode(t, result.Body.Bytes(), &order)
+		if orderID == "" {
+			orderID = order.ID
+		} else if order.ID != orderID {
+			t.Fatalf("order id = %s, want %s", order.ID, orderID)
+		}
+		if result.Header.Get("Idempotent-Replayed") == "true" {
+			replayed++
+		}
+	}
+	if replayed != 7 {
+		t.Fatalf("replayed = %d, want 7", replayed)
+	}
+	assertTableCount(t, "sales_orders", 1)
+	assertTableCount(t, "idempotency_keys", 1)
+	assertProductStock(t, productIDBySKU(t, "SKU-001"), 9)
+	assertInventoryInvariant(t)
+}
+
 func TestConcurrentCancelRestoresOnce(t *testing.T) {
 	resetDB(t)
 	insertProduct(t, "SKU-001", "Kopi", 85000, 10, true)
@@ -327,8 +482,9 @@ func TestConcurrentCancelRestoresOnce(t *testing.T) {
 }
 
 type httpResult struct {
-	Code int
-	Body *bytes.Buffer
+	Code   int
+	Body   *bytes.Buffer
+	Header *protocol.ResponseHeader
 }
 
 func perform(t *testing.T, method, path, body string) httpResult {
@@ -337,15 +493,21 @@ func perform(t *testing.T, method, path, body string) httpResult {
 }
 
 func performConcurrent(method, path, body string) httpResult {
+	return performWithHeaders(method, path, body)
+}
+
+func performWithHeaders(method, path, body string, extra ...ut.Header) httpResult {
 	var reqBody *ut.Body
 	headers := []ut.Header{}
 	if body != "" {
 		reqBody = &ut.Body{Body: bytes.NewBufferString(body), Len: len(body)}
 		headers = append(headers, ut.Header{Key: "Content-Type", Value: "application/json"})
 	}
+	headers = append(headers, extra...)
 	w := ut.PerformRequest(engine.Engine, method, path, reqBody, headers...)
 	resp := w.Result()
-	return httpResult{Code: resp.StatusCode(), Body: bytes.NewBuffer(resp.Body())}
+	header := resp.Header
+	return httpResult{Code: resp.StatusCode(), Body: bytes.NewBuffer(resp.Body()), Header: &header}
 }
 
 func createOrder(t *testing.T, body string) dto.OrderResponse {

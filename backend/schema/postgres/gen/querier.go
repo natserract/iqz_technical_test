@@ -10,9 +10,12 @@ import (
 
 type Querier interface {
 	CancelSalesOrder(ctx context.Context, db DBTX, id string) (*SalesOrders, error)
+	ClaimIdempotencyKey(ctx context.Context, db DBTX, arg ClaimIdempotencyKeyParams) (int64, error)
+	CompleteIdempotencyKey(ctx context.Context, db DBTX, arg CompleteIdempotencyKeyParams) (int64, error)
 	CountProducts(ctx context.Context, db DBTX, arg CountProductsParams) (int64, error)
 	DecreaseProductStock(ctx context.Context, db DBTX, arg DecreaseProductStockParams) (*DecreaseProductStockRow, error)
 	DeleteProductIfNoHistory(ctx context.Context, db DBTX, id string) (int64, error)
+	GetIdempotencyKey(ctx context.Context, db DBTX, key string) (*IdempotencyKeys, error)
 	GetProduct(ctx context.Context, db DBTX, id string) (*GetProductRow, error)
 	GetSalesOrder(ctx context.Context, db DBTX, id string) (*SalesOrders, error)
 	IncreaseProductStock(ctx context.Context, db DBTX, arg IncreaseProductStockParams) (*IncreaseProductStockRow, error)

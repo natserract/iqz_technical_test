@@ -7,6 +7,8 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const cancelSalesOrder = `-- name: CancelSalesOrder :one
@@ -27,6 +29,77 @@ func (q *Queries) CancelSalesOrder(ctx context.Context, db DBTX, id string) (*Sa
 		&i.Total,
 		&i.CreatedAt,
 		&i.CancelledAt,
+	)
+	return &i, err
+}
+
+const claimIdempotencyKey = `-- name: ClaimIdempotencyKey :execrows
+INSERT INTO idempotency_keys (key, request_hash)
+VALUES (
+    $1,
+    $2
+)
+ON CONFLICT (key) DO NOTHING
+`
+
+type ClaimIdempotencyKeyParams struct {
+	Key         string `json:"key"`
+	RequestHash string `json:"request_hash"`
+}
+
+func (q *Queries) ClaimIdempotencyKey(ctx context.Context, db DBTX, arg ClaimIdempotencyKeyParams) (int64, error) {
+	result, err := db.Exec(ctx, claimIdempotencyKey, arg.Key, arg.RequestHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const completeIdempotencyKey = `-- name: CompleteIdempotencyKey :execrows
+UPDATE idempotency_keys
+SET order_id = $1,
+    response_status = $2,
+    response_body = $3
+WHERE key = $4
+  AND order_id IS NULL
+`
+
+type CompleteIdempotencyKeyParams struct {
+	OrderID        pgtype.Text `json:"order_id"`
+	ResponseStatus pgtype.Int4 `json:"response_status"`
+	ResponseBody   []byte      `json:"response_body"`
+	Key            string      `json:"key"`
+}
+
+func (q *Queries) CompleteIdempotencyKey(ctx context.Context, db DBTX, arg CompleteIdempotencyKeyParams) (int64, error) {
+	result, err := db.Exec(ctx, completeIdempotencyKey,
+		arg.OrderID,
+		arg.ResponseStatus,
+		arg.ResponseBody,
+		arg.Key,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getIdempotencyKey = `-- name: GetIdempotencyKey :one
+SELECT key, request_hash, order_id, response_status, response_body, created_at
+FROM idempotency_keys
+WHERE key = $1
+`
+
+func (q *Queries) GetIdempotencyKey(ctx context.Context, db DBTX, key string) (*IdempotencyKeys, error) {
+	row := db.QueryRow(ctx, getIdempotencyKey, key)
+	var i IdempotencyKeys
+	err := row.Scan(
+		&i.Key,
+		&i.RequestHash,
+		&i.OrderID,
+		&i.ResponseStatus,
+		&i.ResponseBody,
+		&i.CreatedAt,
 	)
 	return &i, err
 }

@@ -2,8 +2,10 @@ package commands
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math"
+	"net/http"
 	"sort"
 
 	"github.com/jackc/pgx/v5"
@@ -39,8 +41,8 @@ func NewCreateOrderHandler(db *postgres.Postgres, querier gen.Querier) *CreateOr
 }
 
 // Handle locks products, rejects invalid or short orders, and writes the order atomically.
-func (h *CreateOrderHandler) Handle(ctx context.Context, cmd *CreateOrder) (*dtos.CreateOrderResponseDTO, error) {
-	var result *dtos.CreateOrderResponseDTO
+func (h *CreateOrderHandler) Handle(ctx context.Context, cmd *CreateOrder) (*dtos.CreateOrderResult, error) {
+	var result *dtos.CreateOrderResult
 	var lastErr error
 	for range createAttempts {
 		result = nil
@@ -63,7 +65,17 @@ func (h *CreateOrderHandler) Handle(ctx context.Context, cmd *CreateOrder) (*dto
 	return nil, lastErr
 }
 
-func (h *CreateOrderHandler) create(ctx context.Context, tx pgx.Tx, cmd *CreateOrder) (*dtos.CreateOrderResponseDTO, error) {
+func (h *CreateOrderHandler) create(ctx context.Context, tx pgx.Tx, cmd *CreateOrder) (*dtos.CreateOrderResult, error) {
+	if cmd.IdempotencyKey != "" {
+		replay, err := h.claimIdempotencyKey(ctx, tx, cmd)
+		if err != nil {
+			return nil, err
+		}
+		if replay != nil {
+			return replay, nil
+		}
+	}
+
 	skus := make([]string, 0, len(cmd.Items))
 	for _, item := range cmd.Items {
 		skus = append(skus, item.SKU)
@@ -163,7 +175,73 @@ func (h *CreateOrderHandler) create(ctx context.Context, tx pgx.Tx, cmd *CreateO
 		}
 	}
 
-	return orderload.Load(ctx, h.querier, tx, orderID)
+	created, err := orderload.Load(ctx, h.querier, tx, orderID)
+	if err != nil {
+		return nil, err
+	}
+	body, err := json.Marshal(created)
+	if err != nil {
+		return nil, err
+	}
+	if cmd.IdempotencyKey != "" {
+		updated, err := h.querier.CompleteIdempotencyKey(ctx, tx, gen.CompleteIdempotencyKeyParams{
+			OrderID:        pgtype.Text{String: orderID, Valid: true},
+			ResponseStatus: pgtype.Int4{Int32: http.StatusCreated, Valid: true},
+			ResponseBody:   body,
+			Key:            cmd.IdempotencyKey,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if updated != 1 {
+			return nil, fmt.Errorf("complete idempotency key %q: updated %d rows", cmd.IdempotencyKey, updated)
+		}
+		stored, err := h.querier.GetIdempotencyKey(ctx, tx, cmd.IdempotencyKey)
+		if err != nil {
+			return nil, err
+		}
+		body = stored.ResponseBody
+	}
+	return &dtos.CreateOrderResult{
+		Status: http.StatusCreated,
+		Body:   body,
+	}, nil
+}
+
+func (h *CreateOrderHandler) claimIdempotencyKey(ctx context.Context, tx pgx.Tx, cmd *CreateOrder) (*dtos.CreateOrderResult, error) {
+	hash, err := requestHash(cmd)
+	if err != nil {
+		return nil, err
+	}
+	claimed, err := h.querier.ClaimIdempotencyKey(ctx, tx, gen.ClaimIdempotencyKeyParams{
+		Key:         cmd.IdempotencyKey,
+		RequestHash: hash,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if claimed == 1 {
+		return nil, nil
+	}
+
+	existing, err := h.querier.GetIdempotencyKey(ctx, tx, cmd.IdempotencyKey)
+	if err != nil {
+		return nil, err
+	}
+	if existing.RequestHash != hash {
+		return nil, httpapi.Unprocessable(
+			httpapi.CodeIdempotencyKeyReused,
+			"This idempotency key was already used with a different request.",
+		)
+	}
+	if !existing.OrderID.Valid || !existing.ResponseStatus.Valid || len(existing.ResponseBody) == 0 {
+		return nil, fmt.Errorf("idempotency key %q is incomplete", cmd.IdempotencyKey)
+	}
+	return &dtos.CreateOrderResult{
+		Status:   int(existing.ResponseStatus.Int32),
+		Body:     existing.ResponseBody,
+		Replayed: true,
+	}, nil
 }
 
 func collectProductErrors(items []OrderItem, bySKU map[string]*gen.LockProductsBySKUsRow) []httpapi.Detail {

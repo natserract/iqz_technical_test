@@ -62,3 +62,24 @@ SET status = 'CANCELLED', cancelled_at = now()
 WHERE id = sqlc.arg(id)
   AND status = 'CREATED'
 RETURNING id, customer, status, total, created_at, cancelled_at;
+
+-- name: ClaimIdempotencyKey :execrows
+INSERT INTO idempotency_keys (key, request_hash)
+VALUES (
+    sqlc.arg(key),
+    sqlc.arg(request_hash)
+)
+ON CONFLICT (key) DO NOTHING;
+
+-- name: GetIdempotencyKey :one
+SELECT key, request_hash, order_id, response_status, response_body, created_at
+FROM idempotency_keys
+WHERE key = sqlc.arg(key);
+
+-- name: CompleteIdempotencyKey :execrows
+UPDATE idempotency_keys
+SET order_id = sqlc.arg(order_id),
+    response_status = sqlc.arg(response_status),
+    response_body = sqlc.arg(response_body)
+WHERE key = sqlc.arg(key)
+  AND order_id IS NULL;

@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/cloudwego/hertz/pkg/app"
-	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/mehdihadeli/go-mediatr"
 	"iqz-technical-test/internal/httpapi"
 	"iqz-technical-test/internal/orders/contracts/params"
@@ -12,6 +11,12 @@ import (
 	"iqz-technical-test/internal/orders/features/create_order/v1/dtos"
 	"iqz-technical-test/internal/orders/httperr"
 	"iqz-technical-test/pkg/http/hertz/contracts"
+)
+
+const (
+	idempotencyKeyHeader     = "Idempotency-Key"
+	idempotentReplayedHeader = "Idempotent-Replayed"
+	jsonContentType          = "application/json"
 )
 
 type createOrderEndpoint struct {
@@ -35,11 +40,24 @@ func (ep *createOrderEndpoint) handler() app.HandlerFunc {
 			return
 		}
 
-		result, err := mediatr.Send[*commands.CreateOrder, *dtos.CreateOrderResponseDTO](ctx, cmd)
+		key, apiErr := commands.ParseIdempotencyKey(
+			string(c.Request.Header.Peek(idempotencyKeyHeader)),
+			len(c.Request.Header.PeekAll(idempotencyKeyHeader)) > 0,
+		)
+		if apiErr != nil {
+			httpapi.Write(c, apiErr)
+			return
+		}
+		cmd.IdempotencyKey = key
+
+		result, err := mediatr.Send[*commands.CreateOrder, *dtos.CreateOrderResult](ctx, cmd)
 		if err != nil {
 			httperr.Write(c, ep.Logger, err)
 			return
 		}
-		c.JSON(consts.StatusCreated, result)
+		if result.Replayed {
+			c.Response.Header.Set(idempotentReplayedHeader, "true")
+		}
+		c.Data(result.Status, jsonContentType, result.Body)
 	}
 }

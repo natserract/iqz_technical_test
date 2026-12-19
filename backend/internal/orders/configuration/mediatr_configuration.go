@@ -18,7 +18,7 @@ import (
 // ConfigureMediator registers order handlers and order-body validation.
 func ConfigureMediator(v *validator.Validate, db *postgres.Postgres, querier gen.Querier) error {
 	createorderdtos.RegisterValidation(v)
-	if err := mediatr.RegisterRequestHandler[*createcommands.CreateOrder, *createorderdtos.CreateOrderResponseDTO](
+	if err := mediatr.RegisterRequestHandler[*createcommands.CreateOrder, *createorderdtos.CreateOrderResult](
 		createcommands.NewCreateOrderHandler(db, querier),
 	); err != nil {
 		return err
