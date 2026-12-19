@@ -11,6 +11,8 @@ import (
 const (
 	uniqueViolation     = "23505"
 	foreignKeyViolation = "23503"
+	checkViolation      = "23514"
+	stockCheck          = "products_stock_check"
 )
 
 // IsNoRows reports a missing sqlc row.
@@ -41,4 +43,20 @@ func MapWriteError(err error) *httpapi.Error {
 	default:
 		return nil
 	}
+}
+
+// MapStockWriteError converts a stock check failure to INSUFFICIENT_STOCK.
+func MapStockWriteError(err error) *httpapi.Error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return nil
+	}
+	if pgErr.Code == checkViolation && pgErr.ConstraintName == stockCheck {
+		return httpapi.Conflict(
+			httpapi.CodeInsufficientStock,
+			"There is not enough stock for this request.",
+			httpapi.Body{},
+		)
+	}
+	return nil
 }

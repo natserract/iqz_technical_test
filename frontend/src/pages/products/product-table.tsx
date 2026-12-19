@@ -9,21 +9,25 @@ import {
 import type { ProductEntity } from "@/fate/types"
 import { ProductEditView } from "@/pages/products/product-edit-form"
 import { ProductRow, ProductRowView } from "@/pages/products/product-row"
+import { ProductStockAdjustView } from "@/pages/products/product-stock-adjust-form"
 
 export const ProductTableView = view<ProductEntity>()({
   ...ProductRowView,
   ...ProductEditView,
+  ...ProductStockAdjustView,
 })
 
 export function ProductTable({
   products,
   empty,
   onEdit,
+  onAdjust,
   onDelete,
 }: {
   products: ReadonlyArray<ViewRef<"Product">>
   empty: string
   onEdit: (product: ViewRef<"Product">) => void
+  onAdjust: (product: ViewRef<"Product">) => void
   onDelete: (product: ViewRef<"Product">) => void
 }) {
   if (products.length === 0) {
@@ -54,6 +58,7 @@ export function ProductTable({
             key={String(product.id)}
             product={product}
             onEdit={onEdit}
+            onAdjust={onAdjust}
             onDelete={onDelete}
           />
         ))}

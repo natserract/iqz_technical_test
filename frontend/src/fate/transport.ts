@@ -10,12 +10,15 @@ import {
   orderSchema,
   productSchema,
   searchArgsSchema,
+  adjustStockRequestSchema,
+  adjustStockResponseSchema,
   stockMovementSchema,
   updateProductRequestSchema,
   updateProductResponseSchema,
   type CreateProductRequest,
   type ListProductsQuery,
   type Product,
+  type ProductAdjustStockInput,
   type ProductDeleteInput,
   type ProductUpdateInput,
 } from "@/contracts"
@@ -38,6 +41,7 @@ const productMutations = {
   "product.create": true,
   "product.update": true,
   "product.delete": true,
+  "product.adjustStock": true,
 } as const
 
 type ProductMutationName = keyof typeof productMutations
@@ -130,6 +134,7 @@ type ProductTransportMutations = {
   "product.create": { input: CreateProductRequest; output: ProductEntity }
   "product.update": { input: ProductUpdateInput; output: ProductEntity }
   "product.delete": { input: ProductDeleteInput; output: ProductEntity }
+  "product.adjustStock": { input: ProductAdjustStockInput; output: ProductEntity }
 }
 
 export const inventoryTransport: Transport<ProductTransportMutations> = {
@@ -242,7 +247,7 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
     if (name === "product.update") {
       const parsed = updateProductRequestSchema
         .extend({ id: productSchema.shape.id })
-        .parse(input) as ProductUpdateInput
+        .parse(input)
       const { id, ...body } = parsed
       const payload = await requestJson(`/api/products/${id}`, {
         method: "PUT",
@@ -252,10 +257,20 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
       return asProductEntity(updateProductResponseSchema.parse(payload))
     }
 
-    const parsed = (input ?? {}) as ProductDeleteInput
-    if (typeof parsed.id !== "string") {
-      throw new Error("This product ID is invalid.")
+    if (name === "product.adjustStock") {
+      const parsed = adjustStockRequestSchema
+        .extend({ id: productSchema.shape.id })
+        .parse(input)
+      const { id, ...body } = parsed
+      const payload = await requestJson(`/api/products/${id}/stock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+      return asProductEntity(adjustStockResponseSchema.parse(payload).product)
     }
+
+    const parsed = productSchema.pick({ id: true }).parse(input)
     await requestJson(`/api/products/${parsed.id}`, { method: "DELETE" })
     return asProductEntity({
       id: parsed.id,

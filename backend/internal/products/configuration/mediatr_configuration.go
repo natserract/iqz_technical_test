@@ -2,6 +2,8 @@ package configuration
 
 import (
 	"github.com/mehdihadeli/go-mediatr"
+	adjustcommands "iqz-technical-test/internal/products/features/adjust_stock/v1/commands"
+	adjustdtos "iqz-technical-test/internal/products/features/adjust_stock/v1/dtos"
 	createcommands "iqz-technical-test/internal/products/features/create_product/v1/commands"
 	createdtos "iqz-technical-test/internal/products/features/create_product/v1/dtos"
 	deletecommands "iqz-technical-test/internal/products/features/delete_product/v1/commands"
@@ -30,7 +32,12 @@ func ConfigureMediator(db *postgres.Postgres, querier gen.Querier) error {
 	); err != nil {
 		return err
 	}
-	return mediatr.RegisterRequestHandler[*deletecommands.DeleteProduct, *deletecommands.DeleteResult](
+	if err := mediatr.RegisterRequestHandler[*deletecommands.DeleteProduct, *deletecommands.DeleteResult](
 		deletecommands.NewDeleteProductHandler(db, querier),
+	); err != nil {
+		return err
+	}
+	return mediatr.RegisterRequestHandler[*adjustcommands.AdjustStock, *adjustdtos.AdjustStockResponseDTO](
+		adjustcommands.NewAdjustStockHandler(db, querier),
 	)
 }

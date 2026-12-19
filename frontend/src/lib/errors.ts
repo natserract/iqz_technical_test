@@ -38,6 +38,9 @@ export function readableApiError(error: ApiErrorBody): string {
   if (error.details && error.details.length > 0) {
     return error.details.map(readableDetail).join(" ")
   }
+  if (error.code === "INSUFFICIENT_STOCK" && error.available != null) {
+    return `There is not enough stock for this request. Available: ${error.available}.`
+  }
   return ERROR_MESSAGES[error.code]
 }
 

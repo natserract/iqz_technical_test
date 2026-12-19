@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { productSchema } from "@/contracts/product"
+import { productSchema, type Product } from "@/contracts/product"
 import { idSchema, qtySchema, timestampSchema } from "@/contracts/primitives"
 
 export const stockMovementTypeSchema = z.enum(["in", "out"])
@@ -29,3 +29,4 @@ export type StockMovementType = z.infer<typeof stockMovementTypeSchema>
 export type StockMovement = z.infer<typeof stockMovementSchema>
 export type AdjustStockRequest = z.infer<typeof adjustStockRequestSchema>
 export type AdjustStockResponse = z.infer<typeof adjustStockResponseSchema>
+export type ProductAdjustStockInput = AdjustStockRequest & { id: Product["id"] }

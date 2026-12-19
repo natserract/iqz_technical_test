@@ -10,6 +10,7 @@ import type {
 import type {
   CreateProductRequest,
   ListProductsQuery,
+  ProductAdjustStockInput,
   ProductDeleteInput,
   ProductUpdateInput,
   SearchArgs,
@@ -27,6 +28,7 @@ const mutations = {
   "product.create": mutation<ProductEntity, CreateProductRequest, ProductEntity>("Product"),
   "product.update": mutation<ProductEntity, ProductUpdateInput, ProductEntity>("Product"),
   "product.delete": mutation<ProductEntity, ProductDeleteInput, ProductEntity>("Product"),
+  "product.adjustStock": mutation<ProductEntity, ProductAdjustStockInput, ProductEntity>("Product"),
 }
 
 type InventoryRoots = typeof roots

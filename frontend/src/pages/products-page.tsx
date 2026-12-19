@@ -21,6 +21,7 @@ import type { ProductListStatus } from "@/contracts"
 import { ProductCreateForm } from "@/pages/products/product-create-form"
 import { ProductDeleteConfirm } from "@/pages/products/product-delete-confirm"
 import { ProductEditForm } from "@/pages/products/product-edit-form"
+import { ProductStockAdjustForm } from "@/pages/products/product-stock-adjust-form"
 import { ProductTable, ProductTableView } from "@/pages/products/product-table"
 
 const PAGE_SIZE = 20
@@ -32,6 +33,7 @@ export function ProductsPage() {
   const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<ViewRef<"Product"> | null>(null)
+  const [adjustingProduct, setAdjustingProduct] = useState<ViewRef<"Product"> | null>(null)
   const [deletingProduct, setDeletingProduct] = useState<ViewRef<"Product"> | null>(null)
 
   const request = {
@@ -111,6 +113,32 @@ export function ProductsPage() {
         </DialogContent>
       </Dialog>
       <Dialog
+        open={adjustingProduct != null}
+        onOpenChange={(open) => {
+          if (!open) setAdjustingProduct(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adjust stock</DialogTitle>
+            <DialogDescription>
+              Record a stock in or stock out for this product. Current stock updates after save.
+            </DialogDescription>
+          </DialogHeader>
+          {adjustingProduct ? (
+            <ProductStockAdjustForm
+              product={adjustingProduct}
+              list={products}
+              onCancel={() => setAdjustingProduct(null)}
+              onAdjusted={async () => {
+                await refreshList()
+                setAdjustingProduct(null)
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog
         open={deletingProduct != null}
         onOpenChange={(open) => {
           if (!open) setDeletingProduct(null)
@@ -181,6 +209,7 @@ export function ProductsPage() {
         products={products}
         empty={search || status !== "all" || lowStock ? "No products match this search." : "No products yet."}
         onEdit={setEditingProduct}
+        onAdjust={setAdjustingProduct}
         onDelete={setDeletingProduct}
       />
       <div className="flex items-center justify-end gap-2 px-4 py-3">

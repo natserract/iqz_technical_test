@@ -17,6 +17,8 @@ import (
 	"iqz-technical-test/internal/products/configuration"
 	"iqz-technical-test/internal/products/contracts/dto"
 	"iqz-technical-test/internal/products/contracts/params"
+	adjustdtos "iqz-technical-test/internal/products/features/adjust_stock/v1/dtos"
+	adjustendpoints "iqz-technical-test/internal/products/features/adjust_stock/v1/endpoints"
 	createendpoints "iqz-technical-test/internal/products/features/create_product/v1/endpoints"
 	deleteendpoints "iqz-technical-test/internal/products/features/delete_product/v1/endpoints"
 	listendpoints "iqz-technical-test/internal/products/features/list_products/v1/endpoints"
@@ -62,6 +64,7 @@ func TestMain(m *testing.M) {
 		listendpoints.NewListProductsEndpoint(routeParams),
 		updateendpoints.NewUpdateProductEndpoint(routeParams),
 		deleteendpoints.NewDeleteProductEndpoint(routeParams),
+		adjustendpoints.NewAdjustStockEndpoint(routeParams),
 	})
 
 	code := m.Run()
@@ -182,6 +185,68 @@ func TestDeleteProduct(t *testing.T) {
 	assertError(t, missing, consts.StatusNotFound, httpapi.CodeNotFound)
 }
 
+func TestAdjustStock(t *testing.T) {
+	resetDB(t)
+	created := createProduct(t, `{"name":"Adjust Tea","price":12000}`)
+
+	in := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"in","qty":5,"note":"restock"}`)
+	if in.Code != consts.StatusCreated {
+		t.Fatalf("in status = %d body = %s", in.Code, in.Body.String())
+	}
+	var added adjustdtos.AdjustStockResponseDTO
+	decode(t, in.Body.Bytes(), &added)
+	if added.Product.Stock != 5 || added.Product.LastMovementAt == nil {
+		t.Fatalf("in product = %+v", added.Product)
+	}
+	if !id.Valid(id.Movement, added.Movement.ID) || added.Movement.ProductID != created.ID || added.Movement.Type != "in" || added.Movement.Qty != 5 {
+		t.Fatalf("in movement = %+v", added.Movement)
+	}
+	if added.Movement.Note == nil || *added.Movement.Note != "restock" || added.Movement.OrderID != nil {
+		t.Fatalf("in movement refs = %+v", added.Movement)
+	}
+
+	out := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"out","qty":2}`)
+	if out.Code != consts.StatusCreated {
+		t.Fatalf("out status = %d body = %s", out.Code, out.Body.String())
+	}
+	var removed adjustdtos.AdjustStockResponseDTO
+	decode(t, out.Body.Bytes(), &removed)
+	if removed.Product.Stock != 3 || removed.Movement.Type != "out" || removed.Movement.Qty != 2 || removed.Movement.Note != nil {
+		t.Fatalf("out result = %+v", removed)
+	}
+
+	overdraw := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"out","qty":4}`)
+	assertError(t, overdraw, consts.StatusConflict, httpapi.CodeInsufficientStock)
+	var payload httpapi.Envelope
+	decode(t, overdraw.Body.Bytes(), &payload)
+	if payload.Error.Available == nil || *payload.Error.Available != 3 {
+		t.Fatalf("available = %v, want 3", payload.Error.Available)
+	}
+	assertProductStock(t, created.ID, 3)
+	assertMovementCount(t, created.ID, 2)
+
+	insertProduct(t, "SKU-INACTIVE", "Hidden Tea", 1000, 4, false)
+	inactiveID := productIDBySKU(t, "SKU-INACTIVE")
+	inactive := perform(t, http.MethodPost, "/api/products/"+inactiveID+"/stock", `{"type":"out","qty":1,"note":"sample"}`)
+	if inactive.Code != consts.StatusCreated {
+		t.Fatalf("inactive status = %d body = %s", inactive.Code, inactive.Body.String())
+	}
+	var inactiveResult adjustdtos.AdjustStockResponseDTO
+	decode(t, inactive.Body.Bytes(), &inactiveResult)
+	if inactiveResult.Product.Stock != 3 || inactiveResult.Product.IsActive {
+		t.Fatalf("inactive product = %+v", inactiveResult.Product)
+	}
+
+	missing := perform(t, http.MethodPost, "/api/products/prd_00000000000000000000000000/stock", `{"type":"in","qty":1}`)
+	assertError(t, missing, consts.StatusNotFound, httpapi.CodeNotFound)
+
+	badID := perform(t, http.MethodPost, "/api/products/not-an-id/stock", `{"type":"in","qty":1}`)
+	assertError(t, badID, consts.StatusBadRequest, httpapi.CodeValidationError)
+
+	badBody := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"adjust","qty":1}`)
+	assertError(t, badBody, consts.StatusBadRequest, httpapi.CodeValidationError)
+}
+
 type httpResult struct {
 	Code int
 	Body *bytes.Buffer
@@ -264,6 +329,40 @@ func insertProduct(t *testing.T, sku, name string, price int64, stock int32, act
 	`, productID, sku, name, price, stock, active)
 	if err != nil {
 		t.Fatalf("insert product: %v", err)
+	}
+}
+
+func productIDBySKU(t *testing.T, sku string) string {
+	t.Helper()
+	var productID string
+	err := testDB.Db.QueryRow(context.Background(), `SELECT id FROM products WHERE sku = $1`, sku).Scan(&productID)
+	if err != nil {
+		t.Fatalf("product id for %s: %v", sku, err)
+	}
+	return productID
+}
+
+func assertProductStock(t *testing.T, productID string, want int32) {
+	t.Helper()
+	var stock int32
+	err := testDB.Db.QueryRow(context.Background(), `SELECT stock FROM products WHERE id = $1`, productID).Scan(&stock)
+	if err != nil {
+		t.Fatalf("stock: %v", err)
+	}
+	if stock != want {
+		t.Fatalf("stock = %d, want %d", stock, want)
+	}
+}
+
+func assertMovementCount(t *testing.T, productID string, want int) {
+	t.Helper()
+	var count int
+	err := testDB.Db.QueryRow(context.Background(), `SELECT COUNT(*) FROM stock_movements WHERE product_id = $1`, productID).Scan(&count)
+	if err != nil {
+		t.Fatalf("movement count: %v", err)
+	}
+	if count != want {
+		t.Fatalf("movement count = %d, want %d", count, want)
 	}
 }
 

@@ -30,10 +30,12 @@ function stockTone(stock: number) {
 export function ProductRow({
   product,
   onEdit,
+  onAdjust,
   onDelete,
 }: {
   product: ViewRef<"Product">
   onEdit: (product: ViewRef<"Product">) => void
+  onAdjust: (product: ViewRef<"Product">) => void
   onDelete: (product: ViewRef<"Product">) => void
 }) {
   const row = useView(ProductRowView, product)
@@ -66,7 +68,12 @@ export function ProductRow({
         <span className="font-mono text-xs text-muted-foreground">{formatDateTime(row.created_at)}</span>
       </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
-        <ProductRowActions product={product} onEdit={onEdit} onDelete={onDelete} />
+        <ProductRowActions
+          product={product}
+          onEdit={onEdit}
+          onAdjust={onAdjust}
+          onDelete={onDelete}
+        />
       </TableCell>
     </TableRow>
   )
@@ -75,16 +82,21 @@ export function ProductRow({
 export function ProductRowActions({
   product,
   onEdit,
+  onAdjust,
   onDelete,
 }: {
   product: ViewRef<"Product">
   onEdit: (product: ViewRef<"Product">) => void
+  onAdjust: (product: ViewRef<"Product">) => void
   onDelete: (product: ViewRef<"Product">) => void
 }) {
   return (
     <div className="flex gap-2">
       <Button type="button" size="sm" variant="outline" onClick={() => onEdit(product)}>
         Edit
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={() => onAdjust(product)}>
+        Stock
       </Button>
       <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(product)}>
         Delete
