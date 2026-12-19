@@ -1,9 +1,17 @@
+import { MoreHorizontalIcon } from "lucide-react"
 import { useView, view, type ViewRef } from "react-fate"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { ExcerptId, StatusBadge } from "@/design-system"
 import type { ProductEntity } from "@/fate/types"
 import { formatDateTime, formatMoney } from "@/lib/format"
+import { stockLabel, stockTone } from "@/pages/products/product-stock"
 
 export const ProductRowView = view<ProductEntity>()({
   id: true,
@@ -15,27 +23,19 @@ export const ProductRowView = view<ProductEntity>()({
   created_at: true,
 })
 
-function stockLabel(stock: number) {
-  if (stock === 0) return "out"
-  if (stock <= 10) return "low"
-  return "in stock"
-}
-
-function stockTone(stock: number) {
-  if (stock === 0) return "danger" as const
-  if (stock <= 10) return "warning" as const
-  return "success" as const
-}
-
 export function ProductRow({
   product,
+  onOpenDetail,
   onEdit,
   onAdjust,
+  onHistory,
   onDelete,
 }: {
   product: ViewRef<"Product">
+  onOpenDetail: (product: ViewRef<"Product">) => void
   onEdit: (product: ViewRef<"Product">) => void
   onAdjust: (product: ViewRef<"Product">) => void
+  onHistory: (product: ViewRef<"Product">) => void
   onDelete: (product: ViewRef<"Product">) => void
 }) {
   const row = useView(ProductRowView, product)
@@ -43,12 +43,23 @@ export function ProductRow({
   return (
     <TableRow className="border-border">
       <TableCell className="px-4 py-2.5 text-sm">
-        <ExcerptId value={row.sku} />
+        <button
+          type="button"
+          className="rounded-sm text-left hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          onClick={() => onOpenDetail(product)}
+        >
+          <ExcerptId value={row.sku} />
+        </button>
       </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
-        <span className="block max-w-56 truncate" title={row.name}>
+        <button
+          type="button"
+          className="block max-w-56 truncate rounded-sm text-left hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          title={row.name}
+          onClick={() => onOpenDetail(product)}
+        >
           {row.name}
-        </span>
+        </button>
       </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
         <span className="font-mono text-xs">{row.stock}</span>
@@ -72,6 +83,7 @@ export function ProductRow({
           product={product}
           onEdit={onEdit}
           onAdjust={onAdjust}
+          onHistory={onHistory}
           onDelete={onDelete}
         />
       </TableCell>
@@ -83,11 +95,13 @@ export function ProductRowActions({
   product,
   onEdit,
   onAdjust,
+  onHistory,
   onDelete,
 }: {
   product: ViewRef<"Product">
   onEdit: (product: ViewRef<"Product">) => void
   onAdjust: (product: ViewRef<"Product">) => void
+  onHistory: (product: ViewRef<"Product">) => void
   onDelete: (product: ViewRef<"Product">) => void
 }) {
   return (
@@ -95,12 +109,20 @@ export function ProductRowActions({
       <Button type="button" size="sm" variant="outline" onClick={() => onEdit(product)}>
         Edit
       </Button>
-      <Button type="button" size="sm" variant="outline" onClick={() => onAdjust(product)}>
-        Stock
-      </Button>
       <Button type="button" size="sm" variant="destructive" onClick={() => onDelete(product)}>
         Delete
       </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="icon-sm" variant="outline" aria-label="More actions">
+            <MoreHorizontalIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44 min-w-44">
+          <DropdownMenuItem onSelect={() => onAdjust(product)}>Manage Stock</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onHistory(product)}>Check Histories</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }

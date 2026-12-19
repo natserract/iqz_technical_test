@@ -8,6 +8,7 @@ import (
 	adjustendpoints "iqz-technical-test/internal/products/features/adjust_stock/v1/endpoints"
 	createendpoints "iqz-technical-test/internal/products/features/create_product/v1/endpoints"
 	deleteendpoints "iqz-technical-test/internal/products/features/delete_product/v1/endpoints"
+	movementendpoints "iqz-technical-test/internal/products/features/list_movements/v1/endpoints"
 	listendpoints "iqz-technical-test/internal/products/features/list_products/v1/endpoints"
 	updateendpoints "iqz-technical-test/internal/products/features/update_product/v1/endpoints"
 	"iqz-technical-test/pkg/database/postgres"
@@ -46,5 +47,6 @@ func ConfigureEndpoints(
 		updateendpoints.NewUpdateProductEndpoint(routeParams),
 		deleteendpoints.NewDeleteProductEndpoint(routeParams),
 		adjustendpoints.NewAdjustStockEndpoint(routeParams),
+		movementendpoints.NewListMovementsEndpoint(routeParams),
 	})
 }

@@ -29,3 +29,9 @@ RETURNING
     note,
     order_id,
     created_at;
+
+-- name: ListProductMovements :many
+SELECT id, product_id, type, qty, note, order_id, created_at
+FROM stock_movements
+WHERE product_id = sqlc.arg(product_id)
+ORDER BY created_at DESC, id DESC;

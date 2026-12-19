@@ -12,13 +12,14 @@ import type {
   ListProductsQuery,
   ProductAdjustStockInput,
   ProductDeleteInput,
+  MovementListArgs,
   ProductUpdateInput,
   SearchArgs,
 } from "@/contracts"
 
 const roots = {
   products: clientRoot<ProductEntity[], "Product", ListProductsQuery>("Product"),
-  stockMovements: clientRoot<StockMovementEntity[], "StockMovement", SearchArgs>("StockMovement"),
+  stockMovements: clientRoot<StockMovementEntity[], "StockMovement", MovementListArgs>("StockMovement"),
   orders: clientRoot<OrderEntity[], "Order", SearchArgs>("Order"),
   activity: clientRoot<ActivityEventEntity[], "ActivityEvent", SearchArgs>("ActivityEvent"),
   dashboard: clientRoot<DashboardEntity, "Dashboard">("Dashboard"),

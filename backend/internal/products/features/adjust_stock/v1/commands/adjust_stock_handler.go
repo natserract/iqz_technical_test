@@ -2,7 +2,6 @@ package commands
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -58,7 +57,9 @@ func (h *AdjustStockHandler) Handle(ctx context.Context, cmd *AdjustStock) (*dto
 		}
 
 		result = &dtos.AdjustStockResponseDTO{
-			Movement: mapMovement(movement),
+			Movement: dto.MapMovement(
+				movement.ID, movement.ProductID, movement.Type, movement.Qty, movement.Note, movement.OrderID, movement.CreatedAt,
+			),
 			Product: dto.MapProduct(
 				product.ID, product.Sku, product.Name, product.Description, product.Price, product.Stock, product.IsActive, product.CreatedAt, product.LastMovementAt,
 			),
@@ -121,29 +122,9 @@ func (h *AdjustStockHandler) applyStock(ctx context.Context, tx pgx.Tx, cmd *Adj
 	)
 }
 
-func mapMovement(row *gen.StockMovements) dtos.StockMovementResponse {
-	return dtos.StockMovementResponse{
-		ID:        row.ID,
-		ProductID: row.ProductID,
-		Type:      row.Type,
-		Qty:       row.Qty,
-		Note:      textPtr(row.Note),
-		OrderID:   textPtr(row.OrderID),
-		CreatedAt: row.CreatedAt.Time.UTC().Format(time.RFC3339),
-	}
-}
-
 func textArg(value *string) pgtype.Text {
 	if value == nil {
 		return pgtype.Text{}
 	}
 	return pgtype.Text{String: *value, Valid: true}
-}
-
-func textPtr(value pgtype.Text) *string {
-	if !value.Valid {
-		return nil
-	}
-	s := value.String
-	return &s
 }

@@ -20,7 +20,9 @@ import { CountLine, PageHeader, SearchField } from "@/design-system"
 import type { ProductListStatus } from "@/contracts"
 import { ProductCreateForm } from "@/pages/products/product-create-form"
 import { ProductDeleteConfirm } from "@/pages/products/product-delete-confirm"
+import { ProductDetailDialog } from "@/pages/products/product-detail-dialog"
 import { ProductEditForm } from "@/pages/products/product-edit-form"
+import { ProductHistoryDialog } from "@/pages/products/product-history-dialog"
 import { ProductStockAdjustForm } from "@/pages/products/product-stock-adjust-form"
 import { ProductTable, ProductTableView } from "@/pages/products/product-table"
 
@@ -32,8 +34,10 @@ export function ProductsPage() {
   const [lowStock, setLowStock] = useState(false)
   const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
+  const [detailProduct, setDetailProduct] = useState<ViewRef<"Product"> | null>(null)
   const [editingProduct, setEditingProduct] = useState<ViewRef<"Product"> | null>(null)
   const [adjustingProduct, setAdjustingProduct] = useState<ViewRef<"Product"> | null>(null)
+  const [historyProduct, setHistoryProduct] = useState<ViewRef<"Product"> | null>(null)
   const [deletingProduct, setDeletingProduct] = useState<ViewRef<"Product"> | null>(null)
 
   const request = {
@@ -87,6 +91,34 @@ export function ProductsPage() {
         </DialogContent>
       </Dialog>
       <Dialog
+        open={detailProduct != null}
+        onOpenChange={(open) => {
+          if (!open) setDetailProduct(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Product detail</DialogTitle>
+            <DialogDescription>
+              Catalog details for this product. Stock and history stay on their own actions.
+            </DialogDescription>
+          </DialogHeader>
+          {detailProduct ? (
+            <ProductDetailDialog
+              product={detailProduct}
+              onManageStock={() => {
+                setAdjustingProduct(detailProduct)
+                setDetailProduct(null)
+              }}
+              onCheckHistories={() => {
+                setHistoryProduct(detailProduct)
+                setDetailProduct(null)
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog
         open={editingProduct != null}
         onOpenChange={(open) => {
           if (!open) setEditingProduct(null)
@@ -120,7 +152,7 @@ export function ProductsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Adjust stock</DialogTitle>
+            <DialogTitle>Manage Stock</DialogTitle>
             <DialogDescription>
               Record a stock in or stock out for this product. Current stock updates after save.
             </DialogDescription>
@@ -136,6 +168,22 @@ export function ProductsPage() {
               }}
             />
           ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={historyProduct != null}
+        onOpenChange={(open) => {
+          if (!open) setHistoryProduct(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Check Histories</DialogTitle>
+            <DialogDescription>
+              Stock movements for this product, newest first.
+            </DialogDescription>
+          </DialogHeader>
+          {historyProduct ? <ProductHistoryDialog product={historyProduct} /> : null}
         </DialogContent>
       </Dialog>
       <Dialog
@@ -208,8 +256,10 @@ export function ProductsPage() {
       <ProductTable
         products={products}
         empty={search || status !== "all" || lowStock ? "No products match this search." : "No products yet."}
+        onOpenDetail={setDetailProduct}
         onEdit={setEditingProduct}
         onAdjust={setAdjustingProduct}
+        onHistory={setHistoryProduct}
         onDelete={setDeletingProduct}
       />
       <div className="flex items-center justify-end gap-2 px-4 py-3">

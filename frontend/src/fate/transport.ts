@@ -5,37 +5,32 @@ import {
   createProductRequestSchema,
   createProductResponseSchema,
   dataListSchema,
+  listMovementsResponseSchema,
   listProductsQuerySchema,
   listProductsResponseSchema,
+  movementListArgsSchema,
   orderSchema,
   productSchema,
   searchArgsSchema,
   adjustStockRequestSchema,
   adjustStockResponseSchema,
-  stockMovementSchema,
   updateProductRequestSchema,
   updateProductResponseSchema,
   type CreateProductRequest,
   type ListProductsQuery,
+  type MovementListArgs,
   type Product,
   type ProductAdjustStockInput,
   type ProductDeleteInput,
   type ProductUpdateInput,
+  type StockMovement,
 } from "@/contracts"
-import {
-  mockActivity,
-  mockDashboard,
-  mockMovementList,
-  mockOrderList,
-  mockProducts,
-} from "@/data/mock"
+import { mockActivity, mockDashboard, mockOrderList } from "@/data/mock"
 import { matchesQuery } from "@/lib/format"
 import { API_BASE_URL } from "@/lib/api"
 import { readableApiError } from "@/lib/errors"
 import { activityEventSchema } from "@/views/activity"
 import { dashboardSchema } from "@/views/dashboard"
-
-const productsById = new Map(mockProducts.map((product) => [product.id, product]))
 
 const productMutations = {
   "product.create": true,
@@ -45,10 +40,6 @@ const productMutations = {
 } as const
 
 type ProductMutationName = keyof typeof productMutations
-
-function movementList(data: typeof mockMovementList.data) {
-  return dataListSchema(stockMovementSchema).parse({ data })
-}
 
 function orderList(data: typeof mockOrderList.data) {
   return dataListSchema(orderSchema).parse({ data })
@@ -101,6 +92,13 @@ function productListSearch(query: ListProductsQuery) {
   return encoded ? `?${encoded}` : ""
 }
 
+function movementListArgs(args: Record<string, unknown> | undefined): MovementListArgs {
+  return movementListArgsSchema.parse({
+    product_id: typeof args?.product_id === "string" ? args.product_id : undefined,
+    query: typeof args?.query === "string" ? args.query : undefined,
+  })
+}
+
 async function readApiError(response: Response): Promise<never> {
   const payload: unknown = await response.json().catch(() => null)
   const parsed = apiErrorSchema.safeParse(payload)
@@ -130,6 +128,22 @@ async function fetchProductList(query: ListProductsQuery) {
   return listProductsResponseSchema.parse(payload)
 }
 
+async function fetchProductMovements(productId: string) {
+  const payload = await requestJson(`/api/products/${productId}/movements`)
+  return listMovementsResponseSchema.parse(payload)
+}
+
+function movementSearchValues(movement: StockMovement) {
+  return [
+    movement.id,
+    movement.product_id,
+    movement.type,
+    movement.qty,
+    movement.note ?? "",
+    movement.order_id ?? "",
+  ]
+}
+
 type ProductTransportMutations = {
   "product.create": { input: CreateProductRequest; output: ProductEntity }
   "product.update": { input: ProductUpdateInput; output: ProductEntity }
@@ -149,10 +163,7 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
     }
 
     if (type === "StockMovement") {
-      const parsed = movementList(mockMovementList.data)
-      return parsed.data
-        .filter((item) => wanted.has(String(item.id)))
-        .map((item) => ({ ...item, __typename: "StockMovement" }))
+      return []
     }
 
     if (type === "Order") {
@@ -189,14 +200,16 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
       })
     }
 
-    const query = queryFromArgs(args)
-
     if (proc === "stockMovements") {
-      const parsed = movementList(
-        mockMovementList.data.filter((item) => matchesQuery(query, movementSearchValues(item))),
+      const query = movementListArgs(args)
+      const parsed = await fetchProductMovements(query.product_id)
+      return toConnection(
+        parsed.data.filter((item) => matchesQuery(query.query, movementSearchValues(item))),
+        "StockMovement",
       )
-      return toConnection(parsed.data, "StockMovement")
     }
+
+    const query = queryFromArgs(args)
 
     if (proc === "orders") {
       const parsed = orderList(
@@ -284,17 +297,4 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
       last_movement_at: null,
     })
   },
-}
-
-function movementSearchValues(movement: (typeof mockMovementList.data)[number]) {
-  return [
-    movement.id,
-    movement.product_id,
-    movement.type,
-    movement.qty,
-    movement.note ?? "",
-    movement.order_id ?? "",
-    productsById.get(movement.product_id)?.sku ?? "",
-    productsById.get(movement.product_id)?.name ?? "",
-  ]
 }

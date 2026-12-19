@@ -21,6 +21,7 @@ import (
 	adjustendpoints "iqz-technical-test/internal/products/features/adjust_stock/v1/endpoints"
 	createendpoints "iqz-technical-test/internal/products/features/create_product/v1/endpoints"
 	deleteendpoints "iqz-technical-test/internal/products/features/delete_product/v1/endpoints"
+	movementendpoints "iqz-technical-test/internal/products/features/list_movements/v1/endpoints"
 	listendpoints "iqz-technical-test/internal/products/features/list_products/v1/endpoints"
 	updateendpoints "iqz-technical-test/internal/products/features/update_product/v1/endpoints"
 	"iqz-technical-test/internal/validate"
@@ -65,6 +66,7 @@ func TestMain(m *testing.M) {
 		updateendpoints.NewUpdateProductEndpoint(routeParams),
 		deleteendpoints.NewDeleteProductEndpoint(routeParams),
 		adjustendpoints.NewAdjustStockEndpoint(routeParams),
+		movementendpoints.NewListMovementsEndpoint(routeParams),
 	})
 
 	code := m.Run()
@@ -245,6 +247,91 @@ func TestAdjustStock(t *testing.T) {
 
 	badBody := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"adjust","qty":1}`)
 	assertError(t, badBody, consts.StatusBadRequest, httpapi.CodeValidationError)
+}
+
+func TestListMovements(t *testing.T) {
+	resetDB(t)
+	created := createProduct(t, `{"name":"History Tea","price":12000}`)
+
+	empty := listMovements(t, created.ID)
+	if len(empty.Data) != 0 {
+		t.Fatalf("empty history = %+v", empty)
+	}
+
+	in := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"in","qty":5,"note":"restock"}`)
+	if in.Code != consts.StatusCreated {
+		t.Fatalf("in status = %d body = %s", in.Code, in.Body.String())
+	}
+	var added adjustdtos.AdjustStockResponseDTO
+	decode(t, in.Body.Bytes(), &added)
+
+	out := perform(t, http.MethodPost, "/api/products/"+created.ID+"/stock", `{"type":"out","qty":2}`)
+	if out.Code != consts.StatusCreated {
+		t.Fatalf("out status = %d body = %s", out.Code, out.Body.String())
+	}
+	var removed adjustdtos.AdjustStockResponseDTO
+	decode(t, out.Body.Bytes(), &removed)
+
+	history := listMovements(t, created.ID)
+	if len(history.Data) != 2 {
+		t.Fatalf("history = %+v", history)
+	}
+	if history.Data[0].ID != removed.Movement.ID || history.Data[0].Type != "out" || history.Data[0].Qty != 2 {
+		t.Fatalf("newest movement = %+v, want out %s", history.Data[0], removed.Movement.ID)
+	}
+	if history.Data[1].ID != added.Movement.ID || history.Data[1].Type != "in" || history.Data[1].Qty != 5 {
+		t.Fatalf("older movement = %+v, want in %s", history.Data[1], added.Movement.ID)
+	}
+	if history.Data[1].Note == nil || *history.Data[1].Note != "restock" || history.Data[1].OrderID != nil {
+		t.Fatalf("in movement refs = %+v", history.Data[1])
+	}
+	if history.Data[0].ProductID != created.ID || history.Data[0].CreatedAt == "" {
+		t.Fatalf("out movement fields = %+v", history.Data[0])
+	}
+
+	missing := perform(t, http.MethodGet, "/api/products/prd_00000000000000000000000000/movements", "")
+	assertError(t, missing, consts.StatusNotFound, httpapi.CodeNotFound)
+
+	badID := perform(t, http.MethodGet, "/api/products/not-an-id/movements", "")
+	assertError(t, badID, consts.StatusBadRequest, httpapi.CodeValidationError)
+
+	tiedProduct := createProduct(t, `{"name":"Tied Tea","price":12000}`)
+	olderID, err := id.New(id.Movement)
+	if err != nil {
+		t.Fatalf("older movement id: %v", err)
+	}
+	newerID, err := id.New(id.Movement)
+	if err != nil {
+		t.Fatalf("newer movement id: %v", err)
+	}
+	if olderID > newerID {
+		olderID, newerID = newerID, olderID
+	}
+	_, err = testDB.Db.Exec(context.Background(), `
+		INSERT INTO stock_movements (id, product_id, type, qty, note, created_at)
+		VALUES
+			($1, $3, 'in', 1, 'tie-a', '2026-12-19T10:00:00Z'),
+			($2, $3, 'out', 1, 'tie-b', '2026-12-19T10:00:00Z')
+	`, olderID, newerID, tiedProduct.ID)
+	if err != nil {
+		t.Fatalf("insert tied movements: %v", err)
+	}
+
+	tied := listMovements(t, tiedProduct.ID)
+	if len(tied.Data) != 2 || tied.Data[0].ID != newerID || tied.Data[1].ID != olderID {
+		t.Fatalf("tie-break order = %+v, want %s then %s", tied.Data, newerID, olderID)
+	}
+}
+
+func listMovements(t *testing.T, productID string) dto.MovementListResponse {
+	t.Helper()
+	result := perform(t, http.MethodGet, "/api/products/"+productID+"/movements", "")
+	if result.Code != consts.StatusOK {
+		t.Fatalf("list movements status = %d body = %s", result.Code, result.Body.String())
+	}
+	var list dto.MovementListResponse
+	decode(t, result.Body.Bytes(), &list)
+	return list
 }
 
 type httpResult struct {

@@ -16,6 +16,7 @@ type Querier interface {
 	IncreaseProductStock(ctx context.Context, db DBTX, arg IncreaseProductStockParams) (*IncreaseProductStockRow, error)
 	InsertProduct(ctx context.Context, db DBTX, arg InsertProductParams) (*InsertProductRow, error)
 	InsertStockMovement(ctx context.Context, db DBTX, arg InsertStockMovementParams) (*StockMovements, error)
+	ListProductMovements(ctx context.Context, db DBTX, productID string) ([]*StockMovements, error)
 	ListProducts(ctx context.Context, db DBTX, arg ListProductsParams) ([]*ListProductsRow, error)
 	Ping(ctx context.Context, db DBTX) (int32, error)
 	ProductExists(ctx context.Context, db DBTX, id string) (bool, error)

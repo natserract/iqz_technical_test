@@ -7,7 +7,9 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import type { ProductEntity } from "@/fate/types"
+import { ProductDetailView } from "@/pages/products/product-detail-dialog"
 import { ProductEditView } from "@/pages/products/product-edit-form"
+import { ProductHistoryView } from "@/pages/products/product-history-dialog"
 import { ProductRow, ProductRowView } from "@/pages/products/product-row"
 import { ProductStockAdjustView } from "@/pages/products/product-stock-adjust-form"
 
@@ -15,19 +17,25 @@ export const ProductTableView = view<ProductEntity>()({
   ...ProductRowView,
   ...ProductEditView,
   ...ProductStockAdjustView,
+  ...ProductHistoryView,
+  ...ProductDetailView,
 })
 
 export function ProductTable({
   products,
   empty,
+  onOpenDetail,
   onEdit,
   onAdjust,
+  onHistory,
   onDelete,
 }: {
   products: ReadonlyArray<ViewRef<"Product">>
   empty: string
+  onOpenDetail: (product: ViewRef<"Product">) => void
   onEdit: (product: ViewRef<"Product">) => void
   onAdjust: (product: ViewRef<"Product">) => void
+  onHistory: (product: ViewRef<"Product">) => void
   onDelete: (product: ViewRef<"Product">) => void
 }) {
   if (products.length === 0) {
@@ -57,8 +65,10 @@ export function ProductTable({
           <ProductRow
             key={String(product.id)}
             product={product}
+            onOpenDetail={onOpenDetail}
             onEdit={onEdit}
             onAdjust={onAdjust}
+            onHistory={onHistory}
             onDelete={onDelete}
           />
         ))}

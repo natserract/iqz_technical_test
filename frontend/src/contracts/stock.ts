@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { dataListSchema } from "@/contracts/envelope"
 import { productSchema, type Product } from "@/contracts/product"
 import { idSchema, qtySchema, timestampSchema } from "@/contracts/primitives"
 
@@ -25,8 +26,17 @@ export const adjustStockResponseSchema = z.object({
   product: productSchema,
 })
 
+export const listMovementsResponseSchema = dataListSchema(stockMovementSchema)
+
+export const movementListArgsSchema = z.object({
+  product_id: idSchema,
+  query: z.string().optional(),
+})
+
 export type StockMovementType = z.infer<typeof stockMovementTypeSchema>
 export type StockMovement = z.infer<typeof stockMovementSchema>
 export type AdjustStockRequest = z.infer<typeof adjustStockRequestSchema>
 export type AdjustStockResponse = z.infer<typeof adjustStockResponseSchema>
+export type ListMovementsResponse = z.infer<typeof listMovementsResponseSchema>
+export type MovementListArgs = z.infer<typeof movementListArgsSchema>
 export type ProductAdjustStockInput = AdjustStockRequest & { id: Product["id"] }

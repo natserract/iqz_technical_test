@@ -108,3 +108,38 @@ func (q *Queries) InsertStockMovement(ctx context.Context, db DBTX, arg InsertSt
 	)
 	return &i, err
 }
+
+const listProductMovements = `-- name: ListProductMovements :many
+SELECT id, product_id, type, qty, note, order_id, created_at
+FROM stock_movements
+WHERE product_id = $1
+ORDER BY created_at DESC, id DESC
+`
+
+func (q *Queries) ListProductMovements(ctx context.Context, db DBTX, productID string) ([]*StockMovements, error) {
+	rows, err := db.Query(ctx, listProductMovements, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*StockMovements
+	for rows.Next() {
+		var i StockMovements
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.Type,
+			&i.Qty,
+			&i.Note,
+			&i.OrderID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
