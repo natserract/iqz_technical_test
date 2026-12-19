@@ -1,5 +1,7 @@
 # IQZ Technical Test
 
+![Demo](./screenshot.png)
+
 Manage products, adjust stock, and record sales orders that consume stock.
 
 This repo has a Go API in `backend/` and a Vite React app in `frontend/`. Local Docker is the default way to run the stack. `docker-compose.yml` bind-mounts source so backend and frontend changes reload. `docker-compose.prod.yml` is for production images only.
