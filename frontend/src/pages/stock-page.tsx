@@ -1,9 +1,19 @@
 import { BoxesIcon } from "lucide-react"
 import { useState } from "react"
-import { useRequest, useViews } from "react-fate"
+import { useRequest, useViews, view } from "react-fate"
 import { CountLine, DataTable, PageHeader, SearchField, StatusBadge } from "@/design-system"
-import { ProductView, StockMovementView } from "@/fate/views"
+import { mockProducts } from "@/data/mock"
+import { StockMovementView } from "@/fate/views"
+import type { ProductEntity } from "@/fate/types"
 import { formatDateTime } from "@/lib/format"
+
+const StockProductView = view<ProductEntity>()({
+  id: true,
+  sku: true,
+  name: true,
+})
+
+const mockProductsById = new Map(mockProducts.map((product) => [product.id, product]))
 
 export function StockPage() {
   const [query, setQuery] = useState("")
@@ -13,14 +23,21 @@ export function StockPage() {
       list: StockMovementView,
     },
     products: {
-      list: ProductView,
+      args: { limit: 100 },
+      list: StockProductView,
     },
   })
   const rows = useViews(StockMovementView, stockMovements)
-  const productRows = useViews(ProductView, products)
-  const productsById = new Map(
-    productRows.filter((product) => product != null).map((product) => [product.id, product]),
-  )
+  const productRows = useViews(StockProductView, products).filter((product) => product != null)
+  const productsById = new Map(productRows.map((product) => [product.id, product]))
+  const productsBySku = new Map(productRows.map((product) => [product.sku, product]))
+
+  function productForMovement(productId: number) {
+    const live = productsById.get(productId)
+    if (live) return live
+    const mock = mockProductsById.get(productId)
+    return mock ? productsBySku.get(mock.sku) : undefined
+  }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -48,7 +65,7 @@ export function StockPage() {
             header: "SKU",
             cell: (row) => (
               <span className="font-mono text-xs">
-                {productsById.get(row.product_id)?.sku ?? row.product_id}
+                {productForMovement(row.product_id)?.sku ?? row.product_id}
               </span>
             ),
           },
@@ -56,7 +73,7 @@ export function StockPage() {
             key: "product",
             header: "Product",
             cell: (row) => {
-              const name = productsById.get(row.product_id)?.name ?? `Product ${row.product_id}`
+              const name = productForMovement(row.product_id)?.name ?? `Product ${row.product_id}`
               return (
                 <span className="block max-w-56 truncate" title={name}>
                   {name}

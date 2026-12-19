@@ -10,6 +10,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/network/standard"
 	"github.com/cloudwego/hertz/pkg/route"
 	"github.com/google/uuid"
+	"github.com/hertz-contrib/cors"
 	"github.com/hertz-contrib/requestid"
 	"iqz-technical-test/pkg/constants"
 	"iqz-technical-test/pkg/http/hertz/config"
@@ -35,11 +36,29 @@ func NewHertzHttpServer(
 		server.WithMaxRequestBodySize(50*1024*1024), // 50mb
 	)
 
-	return &hertzHttpServer{
+	created := &hertzHttpServer{
 		hertz:        h,
 		config:       config,
 		routeBuilder: contracts.NewRouteBuilder(h),
 	}
+	created.SetupDefaultMiddlewares()
+	created.AddMiddlewares(cors.New(cors.Config{
+		AllowOrigins: []string{
+			"http://localhost:3000",
+			"http://localhost:3001",
+			"http://localhost:3002",
+			"http://localhost:3003",
+			"http://localhost:3004",
+			"http://localhost:3005",
+			"http://localhost:5173",
+		},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"},
+		AllowHeaders:     []string{"*"},
+		MaxAge:           86400,
+		ExposeHeaders:    []string{"X-Access-Token", "X-Refresh-Token"},
+		AllowCredentials: true,
+	}))
+	return created
 }
 
 func (s *hertzHttpServer) RunHttpServer(

@@ -3,21 +3,8 @@ import type {
   ActivityEventEntity,
   DashboardEntity,
   OrderEntity,
-  ProductEntity,
   StockMovementEntity,
 } from "@/fate/types"
-
-export const ProductView = view<ProductEntity>()({
-  id: true,
-  sku: true,
-  name: true,
-  description: true,
-  price: true,
-  stock: true,
-  is_active: true,
-  created_at: true,
-  last_movement_at: true,
-})
 
 export const StockMovementView = view<StockMovementEntity>()({
   id: true,

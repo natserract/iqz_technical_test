@@ -1,4 +1,4 @@
-import { clientRoot, createClient } from "react-fate"
+import { clientRoot, createClient, mutation } from "react-fate"
 import { inventoryTransport } from "@/fate/transport"
 import type {
   ActivityEventEntity,
@@ -7,21 +7,34 @@ import type {
   ProductEntity,
   StockMovementEntity,
 } from "@/fate/types"
-import type { SearchArgs } from "@/contracts"
+import type {
+  CreateProductRequest,
+  ListProductsQuery,
+  ProductDeleteInput,
+  ProductUpdateInput,
+  SearchArgs,
+} from "@/contracts"
 
 const roots = {
-  products: clientRoot<ProductEntity[], "Product", SearchArgs>("Product"),
+  products: clientRoot<ProductEntity[], "Product", ListProductsQuery>("Product"),
   stockMovements: clientRoot<StockMovementEntity[], "StockMovement", SearchArgs>("StockMovement"),
   orders: clientRoot<OrderEntity[], "Order", SearchArgs>("Order"),
   activity: clientRoot<ActivityEventEntity[], "ActivityEvent", SearchArgs>("ActivityEvent"),
   dashboard: clientRoot<DashboardEntity, "Dashboard">("Dashboard"),
 }
 
+const mutations = {
+  "product.create": mutation<ProductEntity, CreateProductRequest, ProductEntity>("Product"),
+  "product.update": mutation<ProductEntity, ProductUpdateInput, ProductEntity>("Product"),
+  "product.delete": mutation<ProductEntity, ProductDeleteInput, ProductEntity>("Product"),
+}
+
 type InventoryRoots = typeof roots
-type InventoryMutations = Record<never, never>
+type InventoryMutations = typeof mutations
 
 export const fateClient = createClient<[InventoryRoots, InventoryMutations]>({
   roots,
+  mutations,
   transport: inventoryTransport,
   types: [
     { type: "Product" },

@@ -6,8 +6,9 @@ import {
   stockQtySchema,
   timestampSchema,
 } from "@/contracts/primitives"
+import { productListSchema } from "@/contracts/envelope"
 
-export const productSchema = z.object({
+export const productResponseSchema = z.object({
   id: idSchema,
   sku: skuSchema,
   name: z.string().min(1).max(200),
@@ -18,6 +19,11 @@ export const productSchema = z.object({
   created_at: timestampSchema,
   last_movement_at: timestampSchema.nullable(),
 })
+
+export const productSchema = productResponseSchema
+
+export const createProductResponseSchema = productResponseSchema
+export const updateProductResponseSchema = productResponseSchema
 
 export const createProductRequestSchema = z.object({
   sku: skuSchema,
@@ -48,9 +54,19 @@ export const productListQuerySchema = z.object({
   low_stock: z.boolean().optional(),
 })
 
-export type Product = z.infer<typeof productSchema>
+export const listProductsQuerySchema = productListQuerySchema
+export const listProductsResponseSchema = productListSchema(productResponseSchema)
+
+export type Product = z.infer<typeof productResponseSchema>
+export type ProductResponse = z.infer<typeof productResponseSchema>
 export type CreateProductRequest = z.infer<typeof createProductRequestSchema>
+export type CreateProductResponse = z.infer<typeof createProductResponseSchema>
 export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>
+export type UpdateProductResponse = z.infer<typeof updateProductResponseSchema>
 export type UpdateSkuRequest = z.infer<typeof updateSkuRequestSchema>
 export type ProductListStatus = z.infer<typeof productListStatusSchema>
 export type ProductListQuery = z.infer<typeof productListQuerySchema>
+export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>
+export type ListProductsResponse = z.infer<typeof listProductsResponseSchema>
+export type ProductUpdateInput = UpdateProductRequest & { id: Product["id"] }
+export type ProductDeleteInput = { id: Product["id"] }

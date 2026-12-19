@@ -1,0 +1,35 @@
+package pgerr
+
+import (
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"iqz-technical-test/internal/httpapi"
+)
+
+const (
+	uniqueViolation     = "23505"
+	foreignKeyViolation = "23503"
+)
+
+// IsNoRows reports a missing sqlc row.
+func IsNoRows(err error) bool {
+	return errors.Is(err, pgx.ErrNoRows)
+}
+
+// MapWriteError converts unique/FK failures to the brief envelope.
+func MapWriteError(err error) *httpapi.Error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return nil
+	}
+	switch pgErr.Code {
+	case uniqueViolation:
+		return httpapi.Conflict(httpapi.CodeSKUAlreadyExists, "SKU already exists", httpapi.Body{})
+	case foreignKeyViolation:
+		return httpapi.Conflict(httpapi.CodeProductHasHistory, "Product has stock history", httpapi.Body{})
+	default:
+		return nil
+	}
+}

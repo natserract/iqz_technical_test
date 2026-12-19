@@ -1,44 +1,48 @@
 package configuration
 
 import (
-	"context"
-
 	"github.com/cloudwego/hertz/pkg/route"
 	"github.com/go-playground/validator/v10"
-	"go.uber.org/fx"
 	"iqz-technical-test/config"
 	"iqz-technical-test/internal/products/contracts/params"
+	createendpoints "iqz-technical-test/internal/products/features/create_product/v1/endpoints"
+	deleteendpoints "iqz-technical-test/internal/products/features/delete_product/v1/endpoints"
+	listendpoints "iqz-technical-test/internal/products/features/list_products/v1/endpoints"
+	updateendpoints "iqz-technical-test/internal/products/features/update_product/v1/endpoints"
+	"iqz-technical-test/pkg/database/postgres"
 	"iqz-technical-test/pkg/http/hertz"
 	"iqz-technical-test/pkg/http/hertz/contracts"
 	"iqz-technical-test/pkg/logger"
+	"iqz-technical-test/schema/postgres/gen"
 )
 
-// ConfigureEndpoints registers the /api/products group. Routes land in later tasks.
+// ConfigureEndpoints registers product routes under /api/products.
 func ConfigureEndpoints(
-	lc fx.Lifecycle,
 	r contracts.HertzHttpServer,
 	cfg *config.Config,
 	log logger.Logger,
 	v *validator.Validate,
+	db *postgres.Postgres,
+	querier gen.Querier,
 ) {
-	lc.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
-			var group *route.RouterGroup
-			r.RouteBuilder().RegisterGroupFunc("/api", func(api *route.RouterGroup) {
-				group = api.Group("/products")
-			})
+	var group *route.RouterGroup
+	r.RouteBuilder().RegisterGroupFunc("/api", func(api *route.RouterGroup) {
+		group = api.Group("/products")
+	})
 
-			routeParams := params.ProductsRouteParams{
-				Cfg:           cfg,
-				Logger:        log,
-				ProductsGroup: group,
-				Validator:     v,
-			}
+	routeParams := params.ProductsRouteParams{
+		Cfg:           cfg,
+		Logger:        log,
+		ProductsGroup: group,
+		Validator:     v,
+		DB:            db,
+		Querier:       querier,
+	}
 
-			endpoints := []contracts.Endpoint{}
-			_ = routeParams
-			hertz.RegisterEndpoints(endpoints)
-			return nil
-		},
+	hertz.RegisterEndpoints([]contracts.Endpoint{
+		createendpoints.NewCreateProductEndpoint(routeParams),
+		listendpoints.NewListProductsEndpoint(routeParams),
+		updateendpoints.NewUpdateProductEndpoint(routeParams),
+		deleteendpoints.NewDeleteProductEndpoint(routeParams),
 	})
 }

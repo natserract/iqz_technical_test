@@ -11,7 +11,6 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/utils"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/getsentry/sentry-go"
-	"github.com/hertz-contrib/cors"
 	"github.com/hertz-contrib/hertzsentry"
 	"go.uber.org/fx"
 	appconfig "iqz-technical-test/config"
@@ -43,8 +42,8 @@ func NewApp() *fx.App {
 	// Configure App
 	appModule := fx.Module("appfx",
 		app.RegisterSharedModules(),
-		app.RegisterFeatureModules(),
 		app.RegisterRootEndpoints(),
+		app.RegisterFeatureModules(),
 	)
 
 	env := environment.ConfigAppEnv()
@@ -108,34 +107,12 @@ func (a *App) RegisterRootEndpoints() fx.Option {
 			// config root endpoint
 			server.RouteBuilder().
 				RegisterRoutes(func(h *hertz.Hertz) {
-					server.SetupDefaultMiddlewares()
-
-					h.Use(cors.New(cors.Config{
-						AllowOrigins: []string{
-							"http://localhost:3000",
-							"http://localhost:3001",
-							"http://localhost:3002",
-							"http://localhost:3003",
-							"http://localhost:3004",
-							"http://localhost:3005",
-							"http://localhost:5173",
-						},
-						AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"},
-						AllowHeaders:     []string{"*"},
-						MaxAge:           86400,
-						ExposeHeaders:    []string{"X-Access-Token", "X-Refresh-Token"},
-						AllowCredentials: true,
-					}))
-
 					h.Use(hertzsentry.NewSentry(
 						hertzsentry.WithSendRequest(true),
 						hertzsentry.WithRePanic(true),
 					))
-
-					// Recovery with sentry handler
 					h.Use(recovery.Recovery(recovery.WithRecoveryHandler(
 						func(ctx context.Context, c *app.RequestContext, err interface{}, stack []byte) {
-							// send sentry
 							sentryutil.SentryErrorWithContext(err.(error), c)
 							hlog.SystemLogger().CtxErrorf(ctx, "[Recovery] err=%v\nstack=%s", err, stack)
 							c.AbortWithStatus(consts.StatusInternalServerError)

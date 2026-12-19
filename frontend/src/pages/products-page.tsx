@@ -1,95 +1,126 @@
 import { PackageIcon } from "lucide-react"
 import { useState } from "react"
-import { useRequest, useViews } from "react-fate"
-import { CountLine, DataTable, PageHeader, SearchField, StatusBadge } from "@/design-system"
-import { ProductView } from "@/fate/views"
-import { formatMoney } from "@/lib/format"
+import { useRefetch, useRequest } from "react-fate"
+import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { CountLine, PageHeader, SearchField } from "@/design-system"
+import type { ProductListStatus } from "@/contracts"
+import { ProductCreateForm } from "@/pages/products/product-create-form"
+import { ProductTable, ProductTableView } from "@/pages/products/product-table"
 
-function stockLabel(stock: number) {
-  if (stock === 0) return "out"
-  if (stock <= 10) return "low"
-  return "in stock"
-}
-
-function stockTone(stock: number) {
-  if (stock === 0) return "danger" as const
-  if (stock <= 10) return "warning" as const
-  return "success" as const
-}
+const PAGE_SIZE = 20
 
 export function ProductsPage() {
-  const [query, setQuery] = useState("")
-  const { products } = useRequest({
+  const [search, setSearch] = useState("")
+  const [status, setStatus] = useState<ProductListStatus>("all")
+  const [lowStock, setLowStock] = useState(false)
+  const [page, setPage] = useState(1)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const request = {
     products: {
-      args: { query },
-      list: ProductView,
+      args: {
+        search: search.trim() || undefined,
+        status,
+        low_stock: lowStock || undefined,
+        page,
+        limit: PAGE_SIZE,
+      },
+      list: ProductTableView,
     },
-  })
-  const rows = useViews(ProductView, products)
+  }
+  const { products } = useRequest(request)
+  const refetch = useRefetch(request)
+
+  async function refreshList() {
+    setActionError(null)
+    await refetch()
+  }
 
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader icon={PackageIcon} title="Products" />
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <CountLine label="Current products" count={rows.length} />
-        <SearchField
-          label="Search products"
-          placeholder="Search products..."
-          value={query}
-          onChange={setQuery}
-        />
-      </div>
-      <DataTable
-        rows={[...rows]}
-        empty={query ? "No products match this search." : "No products yet."}
-        columns={[
-          {
-            key: "id",
-            header: "ID",
-            cell: (row) => <span className="font-mono text-xs">{row.id}</span>,
-          },
-          {
-            key: "sku",
-            header: "SKU",
-            cell: (row) => <span className="font-mono text-xs">{row.sku}</span>,
-          },
-          {
-            key: "name",
-            header: "Name",
-            cell: (row) => (
-              <span className="block max-w-56 truncate" title={row.name}>
-                {row.name}
-              </span>
-            ),
-          },
-          {
-            key: "stock",
-            header: "Stock",
-            cell: (row) => <span className="font-mono text-xs">{row.stock}</span>,
-          },
-          {
-            key: "stock-level",
-            header: "Level",
-            cell: (row) => (
-              <StatusBadge tone={stockTone(row.stock)}>{stockLabel(row.stock)}</StatusBadge>
-            ),
-          },
-          {
-            key: "is_active",
-            header: "Active",
-            cell: (row) => (
-              <StatusBadge tone={row.is_active ? "success" : "muted"}>
-                {row.is_active ? "active" : "inactive"}
-              </StatusBadge>
-            ),
-          },
-          {
-            key: "price",
-            header: "Price",
-            cell: (row) => <span className="font-mono text-xs">{formatMoney(row.price)}</span>,
-          },
-        ]}
+      <ProductCreateForm
+        products={products}
+        onCreated={refreshList}
       />
+      <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+        <CountLine label="Current products" count={products.length} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <SearchField
+            label="Search products"
+            placeholder="Search products..."
+            value={search}
+            onChange={(value) => {
+              setSearch(value)
+              setPage(1)
+            }}
+          />
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              setStatus(value as ProductListStatus)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger aria-label="Filter by status" className="w-36">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            size="sm"
+            variant={lowStock ? "default" : "outline"}
+            onClick={() => {
+              setLowStock((current) => !current)
+              setPage(1)
+            }}
+          >
+            Low stock
+          </Button>
+        </div>
+      </div>
+      {actionError ? (
+        <p className="px-4 pb-2 text-sm text-destructive">{actionError}</p>
+      ) : null}
+      <ProductTable
+        products={products}
+        empty={search || status !== "all" || lowStock ? "No products match this search." : "No products yet."}
+        onChanged={refreshList}
+        onError={setActionError}
+      />
+      <div className="flex items-center justify-end gap-2 px-4 py-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={page <= 1}
+          onClick={() => setPage((current) => Math.max(1, current - 1))}
+        >
+          Previous
+        </Button>
+        <span className="text-xs text-muted-foreground">Page {page}</span>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={products.length < PAGE_SIZE}
+          onClick={() => setPage((current) => current + 1)}
+        >
+          Next
+        </Button>
+      </div>
     </div>
   )
 }

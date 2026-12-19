@@ -1,10 +1,36 @@
 package configuration
 
-import "github.com/mehdihadeli/go-mediatr"
+import (
+	"github.com/mehdihadeli/go-mediatr"
+	createcommands "iqz-technical-test/internal/products/features/create_product/v1/commands"
+	createdtos "iqz-technical-test/internal/products/features/create_product/v1/dtos"
+	deletecommands "iqz-technical-test/internal/products/features/delete_product/v1/commands"
+	listdtos "iqz-technical-test/internal/products/features/list_products/v1/dtos"
+	listqueries "iqz-technical-test/internal/products/features/list_products/v1/queries"
+	updatecommands "iqz-technical-test/internal/products/features/update_product/v1/commands"
+	updatedtos "iqz-technical-test/internal/products/features/update_product/v1/dtos"
+	"iqz-technical-test/pkg/database/postgres"
+	"iqz-technical-test/schema/postgres/gen"
+)
 
 // ConfigureMediator registers product command and query handlers.
-// Handlers land with the first product route.
-func ConfigureMediator() error {
-	_ = mediatr.RegisterRequestHandler[struct{}, struct{}]
-	return nil
+func ConfigureMediator(db *postgres.Postgres, querier gen.Querier) error {
+	if err := mediatr.RegisterRequestHandler[*createcommands.CreateProduct, *createdtos.CreateProductResponseDTO](
+		createcommands.NewCreateProductHandler(db, querier),
+	); err != nil {
+		return err
+	}
+	if err := mediatr.RegisterRequestHandler[*listqueries.ListProducts, *listdtos.ListProductsResponseDTO](
+		listqueries.NewListProductsHandler(db, querier),
+	); err != nil {
+		return err
+	}
+	if err := mediatr.RegisterRequestHandler[*updatecommands.UpdateProduct, *updatedtos.UpdateProductResponseDTO](
+		updatecommands.NewUpdateProductHandler(db, querier),
+	); err != nil {
+		return err
+	}
+	return mediatr.RegisterRequestHandler[*deletecommands.DeleteProduct, *deletecommands.DeleteResult](
+		deletecommands.NewDeleteProductHandler(db, querier),
+	)
 }

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"os"
+	"path/filepath"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -28,15 +30,7 @@ var (
 // SetupTestDB initializes the test database (Docker + migrations) lazily and returns the Postgres wrapper.
 func SetupTestDB() (*postgres.Postgres, error) {
 	once.Do(func() {
-		// Set up dockertest pool
-		dockerPool, errSetup = dockertest.NewPool("")
-		if errSetup != nil {
-			log.Fatalf("Could not construct pool: %s", errSetup)
-			return
-		}
-
-		// Ping Docker to ensure connection
-		errSetup = dockerPool.Client.Ping()
+		dockerPool, errSetup = connectDocker()
 		if errSetup != nil {
 			log.Fatalf("Could not connect to Docker: %s", errSetup)
 			return
@@ -53,7 +47,7 @@ func SetupTestDB() (*postgres.Postgres, error) {
 				"POSTGRES_DB=postgres",
 			},
 			PortBindings: map[docker.Port][]docker.PortBinding{
-				"5432/tcp": {{HostIP: "localhost", HostPort: "0/tcp"}}, // Let Docker assign a random port
+				"5432/tcp": {{HostIP: "127.0.0.1", HostPort: "0/tcp"}}, // Let Docker assign a random port
 			},
 		}, func(config *docker.HostConfig) {
 			// Set AutoRemove to true so that stopped container is removed automatically
@@ -113,6 +107,41 @@ func TeardownTestDB() {
 			log.Printf("Could not purge resource: %s", err)
 		}
 	}
+}
+
+func connectDocker() (*dockertest.Pool, error) {
+	var lastErr error
+	for _, host := range dockerHosts() {
+		pool, err := dockertest.NewPool(host)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if err := pool.Client.Ping(); err != nil {
+			lastErr = err
+			continue
+		}
+		return pool, nil
+	}
+	if lastErr == nil {
+		lastErr = fmt.Errorf("cannot connect to Docker endpoint")
+	}
+	return nil, lastErr
+}
+
+func dockerHosts() []string {
+	hosts := make([]string, 0, 4)
+	if host := os.Getenv("DOCKER_HOST"); host != "" {
+		hosts = append(hosts, host)
+	}
+	hosts = append(hosts, "")
+	if home, err := os.UserHomeDir(); err == nil {
+		hosts = append(hosts,
+			"unix://"+filepath.Join(home, ".orbstack/run/docker.sock"),
+			"unix://"+filepath.Join(home, ".docker/run/docker.sock"),
+		)
+	}
+	return hosts
 }
 
 func Migrate(postgresPool *pgxpool.Pool, migrationBasePath fs.FS) {
