@@ -252,8 +252,8 @@ export const inventoryTransport: Transport<ProductTransportMutations> = {
     }
 
     const parsed = (input ?? {}) as ProductDeleteInput
-    if (typeof parsed.id !== "number") {
-      throw new Error("VALIDATION_ERROR: id must be a positive integer")
+    if (typeof parsed.id !== "string") {
+      throw new Error("VALIDATION_ERROR: id must be a product TypeID")
     }
     await requestJson(`/api/products/${parsed.id}`, { method: "DELETE" })
     return asProductEntity({

@@ -1,6 +1,7 @@
 export { AppLogo } from "./app-logo"
 export { CountLine } from "./count-line"
 export { DataTable, type DataTableColumn } from "./data-table"
+export { ExcerptId } from "./excerpt-id"
 export { MetricCard } from "./metric-card"
 export { PageHeader } from "./page-header"
 export { SearchField } from "./search-field"

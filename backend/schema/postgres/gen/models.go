@@ -11,14 +11,14 @@ import (
 type IdempotencyKeys struct {
 	Key            string             `json:"key"`
 	RequestHash    string             `json:"request_hash"`
-	OrderID        pgtype.Int8        `json:"order_id"`
+	OrderID        pgtype.Text        `json:"order_id"`
 	ResponseStatus pgtype.Int4        `json:"response_status"`
 	ResponseBody   []byte             `json:"response_body"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }
 
 type Products struct {
-	ID          int64              `json:"id"`
+	ID          string             `json:"id"`
 	Sku         string             `json:"sku"`
 	Name        string             `json:"name"`
 	Description pgtype.Text        `json:"description"`
@@ -29,16 +29,16 @@ type Products struct {
 }
 
 type SalesOrderItems struct {
-	ID        int64  `json:"id"`
-	OrderID   int64  `json:"order_id"`
-	ProductID int64  `json:"product_id"`
+	ID        string `json:"id"`
+	OrderID   string `json:"order_id"`
+	ProductID string `json:"product_id"`
 	Sku       string `json:"sku"`
 	Qty       int32  `json:"qty"`
 	UnitPrice int64  `json:"unit_price"`
 }
 
 type SalesOrders struct {
-	ID          int64              `json:"id"`
+	ID          string             `json:"id"`
 	Customer    string             `json:"customer"`
 	Status      string             `json:"status"`
 	Total       int64              `json:"total"`
@@ -47,11 +47,11 @@ type SalesOrders struct {
 }
 
 type StockMovements struct {
-	ID        int64              `json:"id"`
-	ProductID int64              `json:"product_id"`
+	ID        string             `json:"id"`
+	ProductID string             `json:"product_id"`
 	Type      string             `json:"type"`
 	Qty       int32              `json:"qty"`
 	Note      pgtype.Text        `json:"note"`
-	OrderID   pgtype.Int8        `json:"order_id"`
+	OrderID   pgtype.Text        `json:"order_id"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }

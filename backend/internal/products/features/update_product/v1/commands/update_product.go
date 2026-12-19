@@ -14,7 +14,7 @@ const (
 
 // UpdateProduct is the canonical update-product command.
 type UpdateProduct struct {
-	ID          int64
+	ID          string
 	Name        string
 	Price       int64
 	Description *string
@@ -22,7 +22,7 @@ type UpdateProduct struct {
 }
 
 // NewUpdateProduct maps a validated request DTO onto a command.
-func NewUpdateProduct(id int64, dto *dtos.UpdateProductRequestDTO) *UpdateProduct {
+func NewUpdateProduct(id string, dto *dtos.UpdateProductRequestDTO) *UpdateProduct {
 	return &UpdateProduct{
 		ID:          id,
 		Name:        *dto.Name,
@@ -33,7 +33,7 @@ func NewUpdateProduct(id int64, dto *dtos.UpdateProductRequestDTO) *UpdateProduc
 }
 
 // Parse decodes, normalizes, validates, and maps an update-product body.
-func Parse(v *validator.Validate, id int64, body []byte) (*UpdateProduct, *httpapi.Error) {
+func Parse(v *validator.Validate, id string, body []byte) (*UpdateProduct, *httpapi.Error) {
 	req := &dtos.UpdateProductRequestDTO{}
 	if err := httpapi.DecodeJSON(body, req); err != nil {
 		return nil, rewriteBanned(err)

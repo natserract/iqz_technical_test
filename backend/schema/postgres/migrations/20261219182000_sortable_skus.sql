@@ -1,0 +1,77 @@
+-- +goose Up
+-- +goose StatementBegin
+CREATE TEMP TABLE sku_remap (
+    old_sku text PRIMARY KEY,
+    new_sku text NOT NULL UNIQUE
+);
+
+INSERT INTO sku_remap (old_sku, new_sku) VALUES
+    ('SKU-001', 'SKU-01MA6TKE4DF6PVWBQETJXMFWME'),
+    ('SKU-002', 'SKU-01MA6TKE4DF6QAP7A54HJ1J3ZB'),
+    ('SKU-003', 'SKU-01MA6TKE4DF6QRDD36B238KWTW'),
+    ('SKU-004', 'SKU-01MA6TKE4DF6R90DE8PHCGETF6'),
+    ('SKU-005', 'SKU-01MA6TKE4DF6RTW3G7ZBD1CK6J'),
+    ('SKU-006', 'SKU-01MA6TKE4DF6S91X1A97V89J3G'),
+    ('SKU-007', 'SKU-01MA6TKE4DF6SVR793FYG4E2ZM'),
+    ('SKU-008', 'SKU-01MA6TKE4DF6TBZTBEEPE8KBR2'),
+    ('SKU-009', 'SKU-01MA6TKE4DF6TV6ECSKT74PK3Y'),
+    ('SKU-010', 'SKU-01MA6TKE4DF6V9NM9RP5BE30J8'),
+    ('SKU-011', 'SKU-01MA6TKE4DF6VVZW13TABMCMCW'),
+    ('SKU-012', 'SKU-01MA6TKE4DF6W91HCWCF03ZD8A'),
+    ('SKU-013', 'SKU-01MA6TKE4DF6WSPW5G9GDK84A4'),
+    ('SKU-014', 'SKU-01MA6TKE4DF6X95F1DF670RPV1');
+
+UPDATE products p
+SET sku = r.new_sku
+FROM sku_remap r
+WHERE p.sku = r.old_sku;
+
+UPDATE sales_order_items i
+SET sku = r.new_sku
+FROM sku_remap r
+WHERE i.sku = r.old_sku;
+
+DROP TABLE sku_remap;
+
+CREATE INDEX IF NOT EXISTS sales_order_items_sku_idx ON sales_order_items (sku);
+CREATE INDEX IF NOT EXISTS products_sku_id_idx ON products (sku, id);
+-- +goose StatementEnd
+
+-- +goose Down
+-- +goose StatementBegin
+DROP INDEX IF EXISTS products_sku_id_idx;
+DROP INDEX IF EXISTS sales_order_items_sku_idx;
+
+CREATE TEMP TABLE sku_remap (
+    old_sku text PRIMARY KEY,
+    new_sku text NOT NULL UNIQUE
+);
+
+INSERT INTO sku_remap (old_sku, new_sku) VALUES
+    ('SKU-001', 'SKU-01MA6TKE4DF6PVWBQETJXMFWME'),
+    ('SKU-002', 'SKU-01MA6TKE4DF6QAP7A54HJ1J3ZB'),
+    ('SKU-003', 'SKU-01MA6TKE4DF6QRDD36B238KWTW'),
+    ('SKU-004', 'SKU-01MA6TKE4DF6R90DE8PHCGETF6'),
+    ('SKU-005', 'SKU-01MA6TKE4DF6RTW3G7ZBD1CK6J'),
+    ('SKU-006', 'SKU-01MA6TKE4DF6S91X1A97V89J3G'),
+    ('SKU-007', 'SKU-01MA6TKE4DF6SVR793FYG4E2ZM'),
+    ('SKU-008', 'SKU-01MA6TKE4DF6TBZTBEEPE8KBR2'),
+    ('SKU-009', 'SKU-01MA6TKE4DF6TV6ECSKT74PK3Y'),
+    ('SKU-010', 'SKU-01MA6TKE4DF6V9NM9RP5BE30J8'),
+    ('SKU-011', 'SKU-01MA6TKE4DF6VVZW13TABMCMCW'),
+    ('SKU-012', 'SKU-01MA6TKE4DF6W91HCWCF03ZD8A'),
+    ('SKU-013', 'SKU-01MA6TKE4DF6WSPW5G9GDK84A4'),
+    ('SKU-014', 'SKU-01MA6TKE4DF6X95F1DF670RPV1');
+
+UPDATE products p
+SET sku = r.old_sku
+FROM sku_remap r
+WHERE p.sku = r.new_sku;
+
+UPDATE sales_order_items i
+SET sku = r.old_sku
+FROM sku_remap r
+WHERE i.sku = r.new_sku;
+
+DROP TABLE sku_remap;
+-- +goose StatementEnd

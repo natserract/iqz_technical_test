@@ -9,12 +9,12 @@ import (
 
 // UpdateSKU is the canonical SKU-change command.
 type UpdateSKU struct {
-	ID  int64
+	ID  string
 	SKU string
 }
 
 // NewUpdateSKU maps a validated request DTO onto a command.
-func NewUpdateSKU(id int64, dto *dtos.UpdateSKURequestDTO) *UpdateSKU {
+func NewUpdateSKU(id string, dto *dtos.UpdateSKURequestDTO) *UpdateSKU {
 	return &UpdateSKU{
 		ID:  id,
 		SKU: *dto.SKU,
@@ -22,7 +22,7 @@ func NewUpdateSKU(id int64, dto *dtos.UpdateSKURequestDTO) *UpdateSKU {
 }
 
 // Parse decodes, normalizes, validates, and maps a SKU-change body.
-func Parse(v *validator.Validate, id int64, body []byte) (*UpdateSKU, *httpapi.Error) {
+func Parse(v *validator.Validate, id string, body []byte) (*UpdateSKU, *httpapi.Error) {
 	req := &dtos.UpdateSKURequestDTO{}
 	if err := httpapi.DecodeJSON(body, req); err != nil {
 		return nil, err

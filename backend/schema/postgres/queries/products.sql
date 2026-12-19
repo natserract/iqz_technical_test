@@ -1,6 +1,7 @@
 -- name: InsertProduct :one
-INSERT INTO products (sku, name, description, price, stock, is_active)
+INSERT INTO products (id, sku, name, description, price, stock, is_active)
 VALUES (
+    sqlc.arg(id),
     sqlc.arg(sku),
     sqlc.arg(name),
     sqlc.narg(description),

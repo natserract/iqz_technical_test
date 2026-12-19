@@ -9,14 +9,14 @@ import (
 
 // AdjustStock is the canonical stock-adjust command.
 type AdjustStock struct {
-	ProductID int64
+	ProductID string
 	Type      string
 	Qty       int
 	Note      *string
 }
 
 // NewAdjustStock maps a validated request DTO onto a command.
-func NewAdjustStock(productID int64, dto *dtos.AdjustStockRequestDTO) *AdjustStock {
+func NewAdjustStock(productID string, dto *dtos.AdjustStockRequestDTO) *AdjustStock {
 	return &AdjustStock{
 		ProductID: productID,
 		Type:      *dto.Type,
@@ -26,7 +26,7 @@ func NewAdjustStock(productID int64, dto *dtos.AdjustStockRequestDTO) *AdjustSto
 }
 
 // Parse decodes, normalizes, validates, and maps a stock body.
-func Parse(v *validator.Validate, productID int64, body []byte) (*AdjustStock, *httpapi.Error) {
+func Parse(v *validator.Validate, productID string, body []byte) (*AdjustStock, *httpapi.Error) {
 	req := &dtos.AdjustStockRequestDTO{}
 	if err := httpapi.DecodeJSON(body, req); err != nil {
 		return nil, err

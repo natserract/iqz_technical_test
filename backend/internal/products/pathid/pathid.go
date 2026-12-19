@@ -1,20 +1,18 @@
 package pathid
 
 import (
-	"strconv"
-
 	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/id"
 )
 
-// Parse reads a positive integer path id.
-func Parse(raw string) (int64, *httpapi.Error) {
-	id, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || id < 1 {
-		return 0, httpapi.Validation([]httpapi.Detail{{
+// Parse reads a product TypeID path parameter.
+func Parse(raw string) (string, *httpapi.Error) {
+	if !id.Valid(id.Product, raw) {
+		return "", httpapi.Validation([]httpapi.Detail{{
 			Field:   "id",
 			Code:    httpapi.DetailInvalidValue,
-			Message: "id must be a positive integer",
+			Message: "id must be a product TypeID",
 		}})
 	}
-	return id, nil
+	return raw, nil
 }

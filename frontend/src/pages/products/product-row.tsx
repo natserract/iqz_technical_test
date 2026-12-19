@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useFateClient, useView, view, type ViewRef } from "react-fate"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { StatusBadge } from "@/design-system"
+import { ExcerptId, StatusBadge } from "@/design-system"
 import type { ProductEntity } from "@/fate/types"
 import { formatMoney } from "@/lib/format"
 import { ProductEditForm, ProductEditView } from "@/pages/products/product-edit-form"
@@ -44,10 +44,10 @@ export function ProductRow({
   return (
     <TableRow className="border-border">
       <TableCell className="px-4 py-2.5 text-sm">
-        <span className="font-mono text-xs">{row.id}</span>
+        <ExcerptId value={row.id} />
       </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
-        <span className="font-mono text-xs">{row.sku}</span>
+        <ExcerptId value={row.sku} />
       </TableCell>
       <TableCell className="px-4 py-2.5 text-sm">
         <span className="block max-w-56 truncate" title={row.name}>

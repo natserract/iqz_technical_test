@@ -3,6 +3,13 @@ import { useState } from "react"
 import { useRefetch, useRequest } from "react-fate"
 import { Button } from "@/components/ui/button"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -22,6 +29,7 @@ export function ProductsPage() {
   const [lowStock, setLowStock] = useState(false)
   const [page, setPage] = useState(1)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
 
   const request = {
     products: {
@@ -45,11 +53,35 @@ export function ProductsPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader icon={PackageIcon} title="Products" />
-      <ProductCreateForm
-        products={products}
-        onCreated={refreshList}
+      <PageHeader
+        icon={PackageIcon}
+        title="Products"
+        trailing={
+          <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
+            Create product
+          </Button>
+        }
       />
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create product</DialogTitle>
+            <DialogDescription>
+              Name, price, and description. SKU is generated after create.
+            </DialogDescription>
+          </DialogHeader>
+          {createOpen ? (
+            <ProductCreateForm
+              products={products}
+              onCancel={() => setCreateOpen(false)}
+              onCreated={async () => {
+                await refreshList()
+                setCreateOpen(false)
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <CountLine label="Current products" count={products.length} />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

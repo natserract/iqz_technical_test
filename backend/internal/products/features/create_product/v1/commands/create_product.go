@@ -7,11 +7,13 @@ import (
 	"iqz-technical-test/internal/validate"
 )
 
-const msgStockOnCreate = "stock cannot be set here; use POST /api/products/{id}/stock"
+const (
+	msgStockOnCreate = "stock cannot be set here; use POST /api/products/{id}/stock"
+	msgSKUOnCreate   = "sku is generated and cannot be set here"
+)
 
 // CreateProduct is the canonical create-product command.
 type CreateProduct struct {
-	SKU         string
 	Name        string
 	Price       int64
 	Description *string
@@ -25,7 +27,6 @@ func NewCreateProduct(dto *dtos.CreateProductRequestDTO) *CreateProduct {
 		active = *dto.IsActive
 	}
 	return &CreateProduct{
-		SKU:         *dto.SKU,
 		Name:        *dto.Name,
 		Price:       *dto.Price,
 		Description: dto.Description,
@@ -37,7 +38,7 @@ func NewCreateProduct(dto *dtos.CreateProductRequestDTO) *CreateProduct {
 func Parse(v *validator.Validate, body []byte) (*CreateProduct, *httpapi.Error) {
 	req := &dtos.CreateProductRequestDTO{}
 	if err := httpapi.DecodeJSON(body, req); err != nil {
-		return nil, rewriteStockBanned(err)
+		return nil, rewriteBannedCreateFields(err)
 	}
 	req.Normalize()
 	if err := validate.Check(v, req); err != nil {
@@ -46,7 +47,7 @@ func Parse(v *validator.Validate, body []byte) (*CreateProduct, *httpapi.Error) 
 	return NewCreateProduct(req), nil
 }
 
-func rewriteStockBanned(err *httpapi.Error) *httpapi.Error {
+func rewriteBannedCreateFields(err *httpapi.Error) *httpapi.Error {
 	if err == nil || err.Payload.Error.Code != httpapi.CodeValidationError {
 		return err
 	}
@@ -54,8 +55,14 @@ func rewriteStockBanned(err *httpapi.Error) *httpapi.Error {
 	out := make([]httpapi.Detail, len(details))
 	for i, detail := range details {
 		out[i] = detail
-		if detail.Code == httpapi.DetailNotAllowed && detail.Field == "stock" {
+		if detail.Code != httpapi.DetailNotAllowed {
+			continue
+		}
+		switch detail.Field {
+		case "stock":
 			out[i].Message = msgStockOnCreate
+		case "sku":
+			out[i].Message = msgSKUOnCreate
 		}
 	}
 	return httpapi.Validation(out)

@@ -53,7 +53,7 @@ WHERE p.id = $1
   )
 `
 
-func (q *Queries) DeleteProductIfNoHistory(ctx context.Context, db DBTX, id int64) (int64, error) {
+func (q *Queries) DeleteProductIfNoHistory(ctx context.Context, db DBTX, id string) (int64, error) {
 	result, err := db.Exec(ctx, deleteProductIfNoHistory, id)
 	if err != nil {
 		return 0, err
@@ -81,7 +81,7 @@ WHERE p.id = $1
 `
 
 type GetProductRow struct {
-	ID             int64              `json:"id"`
+	ID             string             `json:"id"`
 	Sku            string             `json:"sku"`
 	Name           string             `json:"name"`
 	Description    pgtype.Text        `json:"description"`
@@ -92,7 +92,7 @@ type GetProductRow struct {
 	LastMovementAt interface{}        `json:"last_movement_at"`
 }
 
-func (q *Queries) GetProduct(ctx context.Context, db DBTX, id int64) (*GetProductRow, error) {
+func (q *Queries) GetProduct(ctx context.Context, db DBTX, id string) (*GetProductRow, error) {
 	row := db.QueryRow(ctx, getProduct, id)
 	var i GetProductRow
 	err := row.Scan(
@@ -110,14 +110,15 @@ func (q *Queries) GetProduct(ctx context.Context, db DBTX, id int64) (*GetProduc
 }
 
 const insertProduct = `-- name: InsertProduct :one
-INSERT INTO products (sku, name, description, price, stock, is_active)
+INSERT INTO products (id, sku, name, description, price, stock, is_active)
 VALUES (
     $1,
     $2,
     $3,
     $4,
+    $5,
     0,
-    $5
+    $6
 )
 RETURNING
     id,
@@ -132,6 +133,7 @@ RETURNING
 `
 
 type InsertProductParams struct {
+	ID          string      `json:"id"`
 	Sku         string      `json:"sku"`
 	Name        string      `json:"name"`
 	Description pgtype.Text `json:"description"`
@@ -140,7 +142,7 @@ type InsertProductParams struct {
 }
 
 type InsertProductRow struct {
-	ID             int64              `json:"id"`
+	ID             string             `json:"id"`
 	Sku            string             `json:"sku"`
 	Name           string             `json:"name"`
 	Description    pgtype.Text        `json:"description"`
@@ -153,6 +155,7 @@ type InsertProductRow struct {
 
 func (q *Queries) InsertProduct(ctx context.Context, db DBTX, arg InsertProductParams) (*InsertProductRow, error) {
 	row := db.QueryRow(ctx, insertProduct,
+		arg.ID,
 		arg.Sku,
 		arg.Name,
 		arg.Description,
@@ -218,7 +221,7 @@ type ListProductsParams struct {
 }
 
 type ListProductsRow struct {
-	ID             int64              `json:"id"`
+	ID             string             `json:"id"`
 	Sku            string             `json:"sku"`
 	Name           string             `json:"name"`
 	Description    pgtype.Text        `json:"description"`
@@ -273,7 +276,7 @@ SELECT EXISTS(
 )
 `
 
-func (q *Queries) ProductExists(ctx context.Context, db DBTX, id int64) (bool, error) {
+func (q *Queries) ProductExists(ctx context.Context, db DBTX, id string) (bool, error) {
 	row := db.QueryRow(ctx, productExists, id)
 	var exists bool
 	err := row.Scan(&exists)
@@ -309,11 +312,11 @@ type UpdateProductParams struct {
 	Price       int64       `json:"price"`
 	Description pgtype.Text `json:"description"`
 	IsActive    bool        `json:"is_active"`
-	ID          int64       `json:"id"`
+	ID          string      `json:"id"`
 }
 
 type UpdateProductRow struct {
-	ID             int64              `json:"id"`
+	ID             string             `json:"id"`
 	Sku            string             `json:"sku"`
 	Name           string             `json:"name"`
 	Description    pgtype.Text        `json:"description"`

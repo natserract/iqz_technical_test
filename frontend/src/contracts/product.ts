@@ -26,7 +26,6 @@ export const createProductResponseSchema = productResponseSchema
 export const updateProductResponseSchema = productResponseSchema
 
 export const createProductRequestSchema = z.object({
-  sku: skuSchema,
   name: z.string().min(1).max(200),
   price: moneySchema,
   description: z.string().max(2000).nullable().optional(),

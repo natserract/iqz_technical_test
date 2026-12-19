@@ -10,12 +10,12 @@ import (
 
 type Querier interface {
 	CountProducts(ctx context.Context, db DBTX, arg CountProductsParams) (int64, error)
-	DeleteProductIfNoHistory(ctx context.Context, db DBTX, id int64) (int64, error)
-	GetProduct(ctx context.Context, db DBTX, id int64) (*GetProductRow, error)
+	DeleteProductIfNoHistory(ctx context.Context, db DBTX, id string) (int64, error)
+	GetProduct(ctx context.Context, db DBTX, id string) (*GetProductRow, error)
 	InsertProduct(ctx context.Context, db DBTX, arg InsertProductParams) (*InsertProductRow, error)
 	ListProducts(ctx context.Context, db DBTX, arg ListProductsParams) ([]*ListProductsRow, error)
 	Ping(ctx context.Context, db DBTX) (int32, error)
-	ProductExists(ctx context.Context, db DBTX, id int64) (bool, error)
+	ProductExists(ctx context.Context, db DBTX, id string) (bool, error)
 	UpdateProduct(ctx context.Context, db DBTX, arg UpdateProductParams) (*UpdateProductRow, error)
 }
 

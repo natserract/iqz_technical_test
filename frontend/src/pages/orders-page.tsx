@@ -1,7 +1,7 @@
 import { ShoppingCartIcon } from "lucide-react"
 import { useState } from "react"
 import { useRequest, useViews } from "react-fate"
-import { CountLine, DataTable, PageHeader, SearchField, StatusBadge } from "@/design-system"
+import { CountLine, DataTable, ExcerptId, PageHeader, SearchField, StatusBadge } from "@/design-system"
 import { OrderView } from "@/fate/views"
 import { formatDateTime, formatMoney } from "@/lib/format"
 
@@ -39,7 +39,7 @@ export function OrdersPage() {
           {
             key: "id",
             header: "Order",
-            cell: (row) => <span className="font-mono text-xs">{row.id}</span>,
+            cell: (row) => <ExcerptId value={row.id} />,
           },
           {
             key: "customer",

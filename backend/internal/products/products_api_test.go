@@ -13,6 +13,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/ut"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"iqz-technical-test/internal/httpapi"
+	"iqz-technical-test/internal/id"
 	"iqz-technical-test/internal/products/configuration"
 	"iqz-technical-test/internal/products/contracts/dto"
 	"iqz-technical-test/internal/products/contracts/params"
@@ -71,21 +72,24 @@ func TestMain(m *testing.M) {
 func TestCreateProduct(t *testing.T) {
 	resetDB(t)
 
-	created := createProduct(t, `{"sku":"sku-new","name":"New Tea","price":12000,"description":"fresh"}`)
-	if created.SKU != "SKU-NEW" {
-		t.Fatalf("sku = %q, want SKU-NEW", created.SKU)
+	created := createProduct(t, `{"name":"New Tea","price":12000,"description":"fresh"}`)
+	if !id.Valid(id.Product, created.ID) {
+		t.Fatalf("id = %q, want product TypeID", created.ID)
+	}
+	if !id.ValidSKU(created.SKU) {
+		t.Fatalf("sku = %q, want generated sortable SKU", created.SKU)
 	}
 	if created.Stock != 0 || !created.IsActive || created.LastMovementAt != nil {
 		t.Fatalf("created product = %+v", created)
 	}
 
-	dup := perform(t, http.MethodPost, "/api/products", `{"sku":"SKU-NEW","name":"Dup","price":1}`)
-	assertError(t, dup, consts.StatusConflict, httpapi.CodeSKUAlreadyExists)
+	skuBanned := perform(t, http.MethodPost, "/api/products", `{"sku":"SKU-NEW","name":"Dup","price":1}`)
+	assertError(t, skuBanned, consts.StatusBadRequest, httpapi.CodeValidationError)
 
-	invalid := perform(t, http.MethodPost, "/api/products", `{"sku":"SKU-BAD"}`)
+	invalid := perform(t, http.MethodPost, "/api/products", `{"name":""}`)
 	assertError(t, invalid, consts.StatusBadRequest, httpapi.CodeValidationError)
 
-	stock := perform(t, http.MethodPost, "/api/products", `{"sku":"SKU-STK","name":"Stocked","price":1,"stock":4}`)
+	stock := perform(t, http.MethodPost, "/api/products", `{"name":"Stocked","price":1,"stock":4}`)
 	assertError(t, stock, consts.StatusBadRequest, httpapi.CodeValidationError)
 }
 
@@ -135,40 +139,40 @@ func TestListProducts(t *testing.T) {
 
 func TestUpdateProduct(t *testing.T) {
 	resetDB(t)
-	created := createProduct(t, `{"sku":"SKU-UPD","name":"Before","price":1500}`)
+	created := createProduct(t, `{"name":"Before","price":1500}`)
 
-	updated := perform(t, http.MethodPut, fmt.Sprintf("/api/products/%d", created.ID), `{"name":"After","price":2500,"description":null,"is_active":false}`)
+	updated := perform(t, http.MethodPut, fmt.Sprintf("/api/products/%s", created.ID), `{"name":"After","price":2500,"description":null,"is_active":false}`)
 	if updated.Code != consts.StatusOK {
 		t.Fatalf("status = %d body = %s", updated.Code, updated.Body.String())
 	}
 	var product dto.ProductResponse
 	decode(t, updated.Body.Bytes(), &product)
-	if product.Name != "After" || product.Price != 2500 || product.IsActive || product.SKU != "SKU-UPD" || product.Stock != 0 {
+	if product.Name != "After" || product.Price != 2500 || product.IsActive || product.SKU != created.SKU || product.Stock != 0 {
 		t.Fatalf("updated = %+v", product)
 	}
 
-	missing := perform(t, http.MethodPut, "/api/products/9999", `{"name":"After","price":2500,"description":null,"is_active":true}`)
+	missing := perform(t, http.MethodPut, "/api/products/prd_00000000000000000000000000", `{"name":"After","price":2500,"description":null,"is_active":true}`)
 	assertError(t, missing, consts.StatusNotFound, httpapi.CodeNotFound)
 
-	banned := perform(t, http.MethodPut, fmt.Sprintf("/api/products/%d", created.ID), `{"name":"After","price":2500,"description":null,"is_active":true,"sku":"SKU-ZZZ"}`)
+	banned := perform(t, http.MethodPut, fmt.Sprintf("/api/products/%s", created.ID), `{"name":"After","price":2500,"description":null,"is_active":true,"sku":"SKU-ZZZ"}`)
 	assertError(t, banned, consts.StatusBadRequest, httpapi.CodeValidationError)
 }
 
 func TestDeleteProduct(t *testing.T) {
 	resetDB(t)
-	fresh := createProduct(t, `{"sku":"SKU-DEL","name":"Delete Me","price":900}`)
-	kept := createProduct(t, `{"sku":"SKU-HIS","name":"Keep Me","price":900}`)
-	insertMovement(t, "SKU-HIS", 2)
+	fresh := createProduct(t, `{"name":"Delete Me","price":900}`)
+	kept := createProduct(t, `{"name":"Keep Me","price":900}`)
+	insertMovement(t, kept.SKU, 2)
 
-	deleted := perform(t, http.MethodDelete, fmt.Sprintf("/api/products/%d", fresh.ID), "")
+	deleted := perform(t, http.MethodDelete, fmt.Sprintf("/api/products/%s", fresh.ID), "")
 	if deleted.Code != consts.StatusNoContent {
 		t.Fatalf("delete status = %d body = %s", deleted.Code, deleted.Body.String())
 	}
 
-	history := perform(t, http.MethodDelete, fmt.Sprintf("/api/products/%d", kept.ID), "")
+	history := perform(t, http.MethodDelete, fmt.Sprintf("/api/products/%s", kept.ID), "")
 	assertError(t, history, consts.StatusConflict, httpapi.CodeProductHasHistory)
 
-	missing := perform(t, http.MethodDelete, "/api/products/9999", "")
+	missing := perform(t, http.MethodDelete, "/api/products/prd_00000000000000000000000000", "")
 	assertError(t, missing, consts.StatusNotFound, httpapi.CodeNotFound)
 }
 
@@ -244,10 +248,14 @@ func resetDB(t *testing.T) {
 
 func insertProduct(t *testing.T, sku, name string, price int64, stock int32, active bool) {
 	t.Helper()
-	_, err := testDB.Db.Exec(context.Background(), `
-		INSERT INTO products (sku, name, price, stock, is_active)
-		VALUES ($1, $2, $3, $4, $5)
-	`, sku, name, price, stock, active)
+	productID, err := id.New(id.Product)
+	if err != nil {
+		t.Fatalf("product id: %v", err)
+	}
+	_, err = testDB.Db.Exec(context.Background(), `
+		INSERT INTO products (id, sku, name, price, stock, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, productID, sku, name, price, stock, active)
 	if err != nil {
 		t.Fatalf("insert product: %v", err)
 	}
@@ -255,12 +263,16 @@ func insertProduct(t *testing.T, sku, name string, price int64, stock int32, act
 
 func insertMovement(t *testing.T, sku string, qty int32) {
 	t.Helper()
-	_, err := testDB.Db.Exec(context.Background(), `
-		INSERT INTO stock_movements (product_id, type, qty, note)
-		SELECT id, 'in', $2, 'test'
+	movementID, err := id.New(id.Movement)
+	if err != nil {
+		t.Fatalf("movement id: %v", err)
+	}
+	_, err = testDB.Db.Exec(context.Background(), `
+		INSERT INTO stock_movements (id, product_id, type, qty, note)
+		SELECT $3, id, 'in', $2, 'test'
 		FROM products
 		WHERE sku = $1
-	`, sku, qty)
+	`, sku, qty, movementID)
 	if err != nil {
 		t.Fatalf("insert movement: %v", err)
 	}

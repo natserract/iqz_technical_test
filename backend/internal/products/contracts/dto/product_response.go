@@ -8,7 +8,7 @@ import (
 
 // ProductResponse is the unwrapped StockFlow product JSON.
 type ProductResponse struct {
-	ID             int64   `json:"id"`
+	ID             string  `json:"id"`
 	SKU            string  `json:"sku"`
 	Name           string  `json:"name"`
 	Description    *string `json:"description"`
@@ -29,7 +29,7 @@ type ProductListResponse struct {
 
 // MapProduct builds the brief product JSON from sqlc columns.
 func MapProduct(
-	id int64,
+	id string,
 	sku, name string,
 	description pgtype.Text,
 	price int64,

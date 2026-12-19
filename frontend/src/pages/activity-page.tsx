@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useRequest, useViews } from "react-fate"
 import { CountLine, DataTable, PageHeader, SearchField, StatusBadge } from "@/design-system"
 import { ActivityEventView } from "@/fate/views"
-import { formatDateTime } from "@/lib/format"
+import { excerptIdsInText, formatDateTime } from "@/lib/format"
 
 export function ActivityPage() {
   const [query, setQuery] = useState("")
@@ -41,7 +41,7 @@ export function ActivityPage() {
             header: "Event",
             cell: (row) => (
               <span className="block max-w-xl truncate" title={row.message}>
-                {row.message}
+                {excerptIdsInText(row.message)}
               </span>
             ),
           },

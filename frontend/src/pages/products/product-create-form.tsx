@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useFateClient, type ViewRef } from "react-fate"
 import { Button } from "@/components/ui/button"
+import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -10,12 +11,13 @@ import { ProductRowView } from "@/pages/products/product-row"
 export function ProductCreateForm({
   products,
   onCreated,
+  onCancel,
 }: {
   products: ReadonlyArray<ViewRef<"Product">>
   onCreated: () => Promise<void>
+  onCancel: () => void
 }) {
   const fate = useFateClient()
-  const [sku, setSku] = useState("")
   const [name, setName] = useState("")
   const [price, setPrice] = useState("")
   const [description, setDescription] = useState("")
@@ -24,11 +26,10 @@ export function ProductCreateForm({
 
   return (
     <form
-      className="grid gap-3 border-b border-border px-4 py-3 md:grid-cols-2"
+      className="grid gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         const parsed = createProductRequestSchema.safeParse({
-          sku: sku.trim().toUpperCase(),
           name,
           price: Number(price),
           description: description.trim() === "" ? null : description,
@@ -52,10 +53,6 @@ export function ProductCreateForm({
               setError(mutationError.message)
               return
             }
-            setSku("")
-            setName("")
-            setPrice("")
-            setDescription("")
             await onCreated()
           })
           .catch((caught: unknown) => {
@@ -64,15 +61,6 @@ export function ProductCreateForm({
           .finally(() => setPending(false))
       }}
     >
-      <div className="grid gap-2">
-        <Label htmlFor="create-sku">SKU</Label>
-        <Input
-          id="create-sku"
-          value={sku}
-          onChange={(event) => setSku(event.target.value)}
-          placeholder="SKU-NEW"
-        />
-      </div>
       <div className="grid gap-2">
         <Label htmlFor="create-name">Name</Label>
         <Input
@@ -98,12 +86,15 @@ export function ProductCreateForm({
           onChange={(event) => setDescription(event.target.value)}
         />
       </div>
-      {error ? <p className="text-sm text-destructive md:col-span-2">{error}</p> : null}
-      <div className="md:col-span-2">
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          Cancel
+        </Button>
         <Button type="submit" disabled={pending}>
           Create product
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

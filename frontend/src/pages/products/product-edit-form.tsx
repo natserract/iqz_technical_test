@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { updateProductRequestSchema } from "@/contracts"
+import { ExcerptId } from "@/design-system"
 import type { ProductEntity } from "@/fate/types"
 
 export const ProductEditView = view<ProductEntity>()({
@@ -75,7 +76,7 @@ export function ProductEditForm({
       }}
     >
       <p className="text-xs text-muted-foreground">
-        SKU {current.sku} and stock {current.stock} stay read-only.
+        SKU <ExcerptId value={current.sku} /> and stock {current.stock} stay read-only.
       </p>
       <div className="grid gap-2">
         <Label htmlFor={`edit-name-${current.id}`}>Name</Label>
