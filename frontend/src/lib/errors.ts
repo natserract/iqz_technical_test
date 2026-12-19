@@ -47,6 +47,7 @@ const FIELD_LABELS: Record<string, string> = {
   customer: "Customer",
   items: "Items",
   id: "ID",
+  date: "Date",
   body: "Request",
 }
 

@@ -16,6 +16,7 @@ import (
 	appconfig "iqz-technical-test/config"
 	"iqz-technical-test/internal/orders"
 	"iqz-technical-test/internal/products"
+	"iqz-technical-test/internal/reports"
 	"iqz-technical-test/internal/validate"
 	"iqz-technical-test/pkg/config"
 	"iqz-technical-test/pkg/database/postgres"
@@ -79,6 +80,7 @@ func (a *App) RegisterFeatureModules() fx.Option {
 	return fx.Options(
 		products.Module,
 		orders.Module,
+		reports.Module,
 	)
 }
 

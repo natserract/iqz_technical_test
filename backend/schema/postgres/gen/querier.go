@@ -15,6 +15,7 @@ type Querier interface {
 	CountProducts(ctx context.Context, db DBTX, arg CountProductsParams) (int64, error)
 	DecreaseProductStock(ctx context.Context, db DBTX, arg DecreaseProductStockParams) (*DecreaseProductStockRow, error)
 	DeleteProductIfNoHistory(ctx context.Context, db DBTX, id string) (int64, error)
+	GetDailySales(ctx context.Context, db DBTX, arg GetDailySalesParams) (*GetDailySalesRow, error)
 	GetIdempotencyKey(ctx context.Context, db DBTX, key string) (*IdempotencyKeys, error)
 	GetProduct(ctx context.Context, db DBTX, id string) (*GetProductRow, error)
 	GetProductSummary(ctx context.Context, db DBTX) (*GetProductSummaryRow, error)

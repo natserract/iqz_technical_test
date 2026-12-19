@@ -8,11 +8,12 @@ import (
 )
 
 type Config struct {
-	ServiceName string     `env:"SERVICE_NAME"`
-	ServiceHost string     `env:"SERVICE_HOST"`
-	ServicePort int        `env:"SERVICE_PORT"`
-	AppOptions  AppOptions `mapstructure:"appOptions"`
-	SentryDsn   string     `env:"SENTRY_DSN"`
+	ServiceName    string     `env:"SERVICE_NAME"`
+	ServiceHost    string     `env:"SERVICE_HOST"`
+	ServicePort    int        `env:"SERVICE_PORT"`
+	AppOptions     AppOptions `mapstructure:"appOptions"`
+	SentryDsn      string     `env:"SENTRY_DSN"`
+	ReportTimezone string     `env:"REPORT_TIMEZONE" default:"Asia/Jakarta"`
 }
 
 func NewConfig(env environment.Environment) (*Config, error) {
