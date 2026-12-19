@@ -15,7 +15,7 @@ export type DataTableColumn<T> = {
   cell: (row: T) => ReactNode
 }
 
-export function DataTable<T extends { id: string }>({
+export function DataTable<T extends { id: string | number }>({
   columns,
   rows,
   empty,

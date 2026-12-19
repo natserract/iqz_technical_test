@@ -5,15 +5,13 @@ import type {
   DashboardEntity,
   OrderEntity,
   ProductEntity,
-  StockAdjustmentEntity,
+  StockMovementEntity,
 } from "@/fate/types"
 import type { SearchArgs } from "@/contracts"
 
 const roots = {
   products: clientRoot<ProductEntity[], "Product", SearchArgs>("Product"),
-  stockAdjustments: clientRoot<StockAdjustmentEntity[], "StockAdjustment", SearchArgs>(
-    "StockAdjustment",
-  ),
+  stockMovements: clientRoot<StockMovementEntity[], "StockMovement", SearchArgs>("StockMovement"),
   orders: clientRoot<OrderEntity[], "Order", SearchArgs>("Order"),
   activity: clientRoot<ActivityEventEntity[], "ActivityEvent", SearchArgs>("ActivityEvent"),
   dashboard: clientRoot<DashboardEntity, "Dashboard">("Dashboard"),
@@ -27,7 +25,7 @@ export const fateClient = createClient<[InventoryRoots, InventoryMutations]>({
   transport: inventoryTransport,
   types: [
     { type: "Product" },
-    { type: "StockAdjustment" },
+    { type: "StockMovement" },
     { type: "Order" },
     { type: "ActivityEvent" },
     { type: "Dashboard" },

@@ -5,10 +5,16 @@ import { CountLine, DataTable, PageHeader, SearchField, StatusBadge } from "@/de
 import { ProductView } from "@/fate/views"
 import { formatMoney } from "@/lib/format"
 
-function productTone(status: string) {
-  if (status === "active") return "success" as const
-  if (status === "low") return "warning" as const
-  return "danger" as const
+function stockLabel(stock: number) {
+  if (stock === 0) return "out"
+  if (stock <= 10) return "low"
+  return "in stock"
+}
+
+function stockTone(stock: number) {
+  if (stock === 0) return "danger" as const
+  if (stock <= 10) return "warning" as const
+  return "success" as const
 }
 
 export function ProductsPage() {
@@ -38,6 +44,11 @@ export function ProductsPage() {
         empty={query ? "No products match this search." : "No products yet."}
         columns={[
           {
+            key: "id",
+            header: "ID",
+            cell: (row) => <span className="font-mono text-xs">{row.id}</span>,
+          },
+          {
             key: "sku",
             header: "SKU",
             cell: (row) => <span className="font-mono text-xs">{row.sku}</span>,
@@ -57,9 +68,20 @@ export function ProductsPage() {
             cell: (row) => <span className="font-mono text-xs">{row.stock}</span>,
           },
           {
-            key: "status",
-            header: "Status",
-            cell: (row) => <StatusBadge tone={productTone(row.status)}>{row.status}</StatusBadge>,
+            key: "stock-level",
+            header: "Level",
+            cell: (row) => (
+              <StatusBadge tone={stockTone(row.stock)}>{stockLabel(row.stock)}</StatusBadge>
+            ),
+          },
+          {
+            key: "is_active",
+            header: "Active",
+            cell: (row) => (
+              <StatusBadge tone={row.is_active ? "success" : "muted"}>
+                {row.is_active ? "active" : "inactive"}
+              </StatusBadge>
+            ),
           },
           {
             key: "price",

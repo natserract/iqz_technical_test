@@ -6,8 +6,7 @@ import { OrderView } from "@/fate/views"
 import { formatDateTime, formatMoney } from "@/lib/format"
 
 function orderTone(status: string) {
-  if (status === "fulfilled" || status === "paid") return "success" as const
-  if (status === "pending") return "warning" as const
+  if (status === "CREATED") return "success" as const
   return "danger" as const
 }
 
@@ -67,11 +66,11 @@ export function OrdersPage() {
             cell: (row) => <span className="font-mono text-xs">{formatMoney(row.total)}</span>,
           },
           {
-            key: "createdAt",
+            key: "created_at",
             header: "When",
             cell: (row) => (
               <span className="font-mono text-xs text-muted-foreground">
-                {formatDateTime(row.createdAt)}
+                {formatDateTime(row.created_at)}
               </span>
             ),
           },

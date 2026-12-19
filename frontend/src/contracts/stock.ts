@@ -1,17 +1,31 @@
 import { z } from "zod"
+import { productSchema } from "@/contracts/product"
+import { idSchema, qtySchema, timestampSchema } from "@/contracts/primitives"
 
-export const stockDirectionSchema = z.enum(["in", "out"])
+export const stockMovementTypeSchema = z.enum(["in", "out"])
 
-export const stockAdjustmentSchema = z.object({
-  id: z.string().min(1),
-  productId: z.string().min(1),
-  productName: z.string().min(1),
-  sku: z.string().min(1),
-  delta: z.number().int(),
-  direction: stockDirectionSchema,
-  reason: z.string().min(1),
-  createdAt: z.string().min(1),
+export const stockMovementSchema = z.object({
+  id: idSchema,
+  product_id: idSchema,
+  type: stockMovementTypeSchema,
+  qty: qtySchema,
+  note: z.string().max(500).nullable(),
+  order_id: idSchema.nullable(),
+  created_at: timestampSchema,
 })
 
-export type StockAdjustment = z.infer<typeof stockAdjustmentSchema>
-export type StockDirection = z.infer<typeof stockDirectionSchema>
+export const adjustStockRequestSchema = z.object({
+  type: stockMovementTypeSchema,
+  qty: qtySchema,
+  note: z.string().max(500).nullable().optional(),
+})
+
+export const adjustStockResponseSchema = z.object({
+  movement: stockMovementSchema,
+  product: productSchema,
+})
+
+export type StockMovementType = z.infer<typeof stockMovementTypeSchema>
+export type StockMovement = z.infer<typeof stockMovementSchema>
+export type AdjustStockRequest = z.infer<typeof adjustStockRequestSchema>
+export type AdjustStockResponse = z.infer<typeof adjustStockResponseSchema>

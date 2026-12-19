@@ -23,7 +23,7 @@ export function DashboardPage() {
         <MetricCard
           label="Open orders"
           value={String(data.openOrderCount)}
-          hint="Pending or paid"
+          hint="CREATED orders"
         />
         <MetricCard
           label="Inventory value"

@@ -1,56 +1,47 @@
 import type { Transport } from "@nkzw/fate"
 import {
-  activityEventSchema,
-  dashboardSchema,
-  okResponseSchema,
+  dataListSchema,
   orderSchema,
-  paginatedResponseSchema,
+  productListSchema,
   productSchema,
   searchArgsSchema,
-  stockAdjustmentSchema,
+  stockMovementSchema,
 } from "@/contracts"
 import {
   mockActivity,
   mockDashboard,
-  mockOrders,
+  mockMovementList,
+  mockOrderList,
+  mockProductList,
   mockProducts,
-  mockStockAdjustments,
 } from "@/data/mock"
 import { matchesQuery } from "@/lib/format"
+import { activityEventSchema } from "@/views/activity"
+import { dashboardSchema } from "@/views/dashboard"
 
-const productListSchema = paginatedResponseSchema(productSchema)
-const stockListSchema = paginatedResponseSchema(stockAdjustmentSchema)
-const orderListSchema = paginatedResponseSchema(orderSchema)
-const activityListSchema = paginatedResponseSchema(activityEventSchema)
-const dashboardResponseSchema = okResponseSchema(dashboardSchema)
+const productsById = new Map(mockProducts.map((product) => [product.id, product]))
 
-function ok<T>(data: T) {
-  return {
-    code: "OK",
-    status: 200,
+function productList(data: typeof mockProductList.data) {
+  return productListSchema(productSchema).parse({
     data,
-  }
+    page: 1,
+    limit: 20,
+    total: data.length,
+  })
 }
 
-function paginated<T>(data: T[]) {
-  return {
-    code: "OK",
-    status: 200,
-    data,
-    meta: {
-      currentPage: 1,
-      prevPage: null,
-      nextPage: null,
-      totalPages: 1,
-      totalCount: data.length,
-    },
-  }
+function movementList(data: typeof mockMovementList.data) {
+  return dataListSchema(stockMovementSchema).parse({ data })
 }
 
-function toConnection<T extends { id: string }>(items: T[], typename: string) {
+function orderList(data: typeof mockOrderList.data) {
+  return dataListSchema(orderSchema).parse({ data })
+}
+
+function toConnection<T extends { id: string | number }>(items: T[], typename: string) {
   return {
     items: items.map((item) => ({
-      cursor: item.id,
+      cursor: String(item.id),
       node: { ...item, __typename: typename },
     })),
     pagination: {
@@ -66,43 +57,55 @@ function queryFromArgs(args: Record<string, unknown> | undefined) {
   }).query
 }
 
+function movementSearchValues(movement: (typeof mockMovementList.data)[number]) {
+  const product = productsById.get(movement.product_id)
+  return [
+    movement.id,
+    movement.product_id,
+    movement.type,
+    movement.qty,
+    movement.note ?? "",
+    movement.order_id ?? "",
+    product?.sku ?? "",
+    product?.name ?? "",
+  ]
+}
+
 export const inventoryTransport: Transport = {
   async fetchById(type, ids) {
     const wanted = new Set(ids.map(String))
 
     if (type === "Product") {
-      const parsed = productListSchema.parse(paginated(mockProducts))
+      const parsed = productList(mockProductList.data)
       return parsed.data
-        .filter((item) => wanted.has(item.id))
+        .filter((item) => wanted.has(String(item.id)))
         .map((item) => ({ ...item, __typename: "Product" }))
     }
 
-    if (type === "StockAdjustment") {
-      const parsed = stockListSchema.parse(paginated(mockStockAdjustments))
+    if (type === "StockMovement") {
+      const parsed = movementList(mockMovementList.data)
       return parsed.data
-        .filter((item) => wanted.has(item.id))
-        .map((item) => ({ ...item, __typename: "StockAdjustment" }))
+        .filter((item) => wanted.has(String(item.id)))
+        .map((item) => ({ ...item, __typename: "StockMovement" }))
     }
 
     if (type === "Order") {
-      const parsed = orderListSchema.parse(paginated(mockOrders))
+      const parsed = orderList(mockOrderList.data)
       return parsed.data
-        .filter((item) => wanted.has(item.id))
+        .filter((item) => wanted.has(String(item.id)))
         .map((item) => ({ ...item, __typename: "Order" }))
     }
 
     if (type === "ActivityEvent") {
-      const parsed = activityListSchema.parse(paginated(mockActivity))
-      return parsed.data
+      const parsed = activityEventSchema.array().parse(mockActivity)
+      return parsed
         .filter((item) => wanted.has(item.id))
         .map((item) => ({ ...item, __typename: "ActivityEvent" }))
     }
 
     if (type === "Dashboard") {
-      const parsed = dashboardResponseSchema.parse(ok(mockDashboard))
-      return wanted.has(parsed.data.id)
-        ? [{ ...parsed.data, __typename: "Dashboard" }]
-        : []
+      const parsed = dashboardSchema.parse(mockDashboard)
+      return wanted.has(parsed.id) ? [{ ...parsed, __typename: "Dashboard" }] : []
     }
 
     throw new Error(`Unsupported entity type: ${type}`)
@@ -112,51 +115,44 @@ export const inventoryTransport: Transport = {
     const query = queryFromArgs(args)
 
     if (proc === "products") {
-      const parsed = productListSchema.parse(
-        paginated(
-          mockProducts.filter((item) =>
-            matchesQuery(query, [item.id, item.sku, item.name, item.status, item.description]),
-          ),
+      const parsed = productList(
+        mockProductList.data.filter((item) =>
+          matchesQuery(query, [
+            item.id,
+            item.sku,
+            item.name,
+            item.description ?? "",
+            item.is_active ? "active" : "inactive",
+            item.stock,
+          ]),
         ),
       )
       return toConnection(parsed.data, "Product")
     }
 
-    if (proc === "stockAdjustments") {
-      const parsed = stockListSchema.parse(
-        paginated(
-          mockStockAdjustments.filter((item) =>
-            matchesQuery(query, [
-              item.id,
-              item.sku,
-              item.productName,
-              item.reason,
-              item.direction,
-            ]),
-          ),
-        ),
+    if (proc === "stockMovements") {
+      const parsed = movementList(
+        mockMovementList.data.filter((item) => matchesQuery(query, movementSearchValues(item))),
       )
-      return toConnection(parsed.data, "StockAdjustment")
+      return toConnection(parsed.data, "StockMovement")
     }
 
     if (proc === "orders") {
-      const parsed = orderListSchema.parse(
-        paginated(
-          mockOrders.filter((item) =>
-            matchesQuery(query, [item.id, item.customer, item.status]),
-          ),
+      const parsed = orderList(
+        mockOrderList.data.filter((item) =>
+          matchesQuery(query, [item.id, item.customer, item.status]),
         ),
       )
       return toConnection(parsed.data, "Order")
     }
 
     if (proc === "activity") {
-      const parsed = activityListSchema.parse(
-        paginated(
+      const parsed = activityEventSchema
+        .array()
+        .parse(
           mockActivity.filter((item) => matchesQuery(query, [item.id, item.kind, item.message])),
-        ),
-      )
-      return toConnection(parsed.data, "ActivityEvent")
+        )
+      return toConnection(parsed, "ActivityEvent")
     }
 
     throw new Error(`Unsupported list procedure: ${proc}`)
@@ -164,8 +160,8 @@ export const inventoryTransport: Transport = {
 
   async fetchQuery(proc) {
     if (proc === "dashboard") {
-      const parsed = dashboardResponseSchema.parse(ok(mockDashboard))
-      return { ...parsed.data, __typename: "Dashboard" }
+      const parsed = dashboardSchema.parse(mockDashboard)
+      return { ...parsed, __typename: "Dashboard" }
     }
 
     throw new Error(`Unsupported query procedure: ${proc}`)
